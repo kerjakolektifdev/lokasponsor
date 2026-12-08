@@ -1,8 +1,12 @@
 import { loadEnvConfig } from '@next/env';
 import { z } from 'zod';
+import { resolvePublicAppUrl } from '../src/lib/app-url';
 import { getSupabaseKeyRole } from '../src/lib/supabase/key-role';
 
 loadEnvConfig(process.cwd());
+
+const publicAppUrl = resolvePublicAppUrl(process.env);
+if (publicAppUrl) process.env.NEXT_PUBLIC_APP_URL = publicAppUrl;
 
 const optionalString = (schema: z.ZodType<string> = z.string()) =>
   z.preprocess(
