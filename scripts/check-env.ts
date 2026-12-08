@@ -4,6 +4,11 @@ import { getSupabaseKeyRole } from '../src/lib/supabase/key-role';
 
 loadEnvConfig(process.cwd());
 
+// On Netlify, fall back to the site's primary URL (custom domain when configured).
+if (!process.env.NEXT_PUBLIC_APP_URL?.trim() && process.env.NETLIFY === 'true' && process.env.URL) {
+  process.env.NEXT_PUBLIC_APP_URL = process.env.URL;
+}
+
 const optionalString = (schema: z.ZodType<string> = z.string()) =>
   z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
