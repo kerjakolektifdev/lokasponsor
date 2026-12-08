@@ -1,0 +1,2 @@
+export const designTokens={color:{background:'var(--bg)',surface:'var(--white)',ink:'var(--ink)',muted:'var(--muted)',primary:'var(--primary)',primaryDark:'var(--primary-dark)',teal:'var(--teal)',amber:'var(--amber)',border:'var(--line)'},radius:{sm:6,md:9,lg:15,xl:20},spacing:[0,4,8,12,16,20,24,32,40,48,64,80,96,128]} as const;
+export const brandPalette={primary:'#2457d6',background:'#f6f8fc'} as const;

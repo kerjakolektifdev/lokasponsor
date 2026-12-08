@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3000 402" role="img" aria-labelledby="title">
+  <title id="title">LokaSponsor</title>
+  <rect width="3000" height="402" rx="32" fill="#fff" />
+  <image
+    href="/brand/logo-utama-horizontal.png"
+    width="3000"
+    height="402"
+    preserveAspectRatio="xMidYMid meet"
+  />
+</svg>

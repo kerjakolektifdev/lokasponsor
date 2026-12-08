@@ -1,0 +1,3 @@
+export function formatIDR(value:number|null|undefined):string{if(value==null||!Number.isFinite(value))return '—';return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(value)}
+export function formatCompact(value:number|null|undefined):string{if(value==null||!Number.isFinite(value))return '—';return new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(value).replace(/\u00a0/g,' ')}
+export function formatDate(value:string|Date|null|undefined):string{if(!value)return '—';return new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}).format(new Date(value))}

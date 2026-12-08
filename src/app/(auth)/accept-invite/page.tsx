@@ -1,0 +1,1 @@
+import {AcceptInviteClient} from '@/components/team/AcceptInviteClient';export default async function AcceptInvite({searchParams}:{searchParams:Promise<{token?:string}>}){const{token=''}=await searchParams;return <AcceptInviteClient token={token}/>}

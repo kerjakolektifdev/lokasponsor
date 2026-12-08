@@ -1,0 +1,2 @@
+import {StyleSheet} from '@react-pdf/renderer';
+export const certificatePdfStyles=StyleSheet.create({page:{padding:52,fontFamily:'Helvetica',color:'#17243b'},brand:{fontSize:12,color:'#2457d6',marginBottom:36},title:{fontSize:27,marginBottom:14},body:{fontSize:11,lineHeight:1.6,color:'#475569',marginBottom:12},name:{fontSize:22,marginVertical:20,color:'#2457d6'},hash:{fontSize:8,color:'#64748b',marginTop:16},qr:{width:110,height:110,marginTop:20},footer:{position:'absolute',bottom:30,left:52,right:52,fontSize:8,color:'#64748b'}});

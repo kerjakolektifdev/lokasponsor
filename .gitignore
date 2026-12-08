@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+.env*
+!.env.example
+.vercel/
+coverage
+playwright-report
+test-results
+storybook-static
+.DS_Store
+*.tsbuildinfo
+supabase/.temp/
+admin/supabase/.temp/

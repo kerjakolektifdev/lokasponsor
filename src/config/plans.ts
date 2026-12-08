@@ -1,0 +1,1 @@
+export const plans={free:{name:'Free',price:0,limits:{proposals:3,members:1,exports:3,mediaKits:1,dealRooms:1,storageMb:100}},pro:{name:'Pro',price:149000,limits:{proposals:50,members:5,exports:100,mediaKits:3,dealRooms:10,storageMb:2048}},business:{name:'Business',price:399000,limits:{proposals:null,members:20,exports:null,mediaKits:10,dealRooms:null,storageMb:10240}}} as const;

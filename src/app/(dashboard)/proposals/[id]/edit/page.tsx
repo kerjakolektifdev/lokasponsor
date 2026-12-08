@@ -1,0 +1,1 @@
+import {ProposalEditor} from '@/components/proposals/ProposalEditor';export default async function EditProposal({params}:{params:Promise<{id:string}>}){const{id}=await params;return <ProposalEditor id={id}/>}

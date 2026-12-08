@@ -1,0 +1,3 @@
+import 'server-only';import {createAdminClient} from '@/lib/supabase/admin';
+type AuditEntry={organizationId?:string|null;actorId?:string|null;actorType?:string;action:string;entityType?:string|null;entityId?:string|null;meta?:Record<string,unknown>};
+export async function writeAuditLog(entry:AuditEntry){const admin=createAdminClient();const{error}=await admin.from('audit_logs').insert({organization_id:entry.organizationId??null,actor_id:entry.actorId??null,actor_type:entry.actorType??'user',action:entry.action,entity_type:entry.entityType??null,entity_id:entry.entityId??null,meta:entry.meta??{}});if(error)throw new Error('AUDIT_WRITE_FAILED')}

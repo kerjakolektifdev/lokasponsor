@@ -1,0 +1,17 @@
+{
+  "name": "LokaSponsor",
+  "short_name": "LokaSponsor",
+  "description": "Sponsor lokal, deal nyata.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#2457d6",
+  "icons": [
+    {
+      "src": "/brand/icon-biru-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

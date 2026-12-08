@@ -1,0 +1,3 @@
+import type { NextConfig } from 'next';
+const config: NextConfig = { poweredByHeader:false, reactStrictMode:true, allowedDevOrigins:['127.0.0.1','*.trycloudflare.com'], experimental:{ optimizePackageImports:['lucide-react','recharts'] }, images:{remotePatterns:[]} };
+export default config;

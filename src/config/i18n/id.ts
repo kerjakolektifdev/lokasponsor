@@ -1,0 +1,3 @@
+export const id={brand:'LokaSponsor',tagline:'Sponsor lokal, deal nyata.',dashboard:'Dashboard',proposals:'Proposal',brands:'Database Brand',pipeline:'Pipeline',pitching:'Pitching',calculator:'Kalkulator Paket',mediaKit:'Media Kit',reports:'Laporan',settings:'Pengaturan',createProposal:'Buat Proposal',search:'Cari proposal, brand, atau pitch…',emptyProposal:'Belum ada proposal. Buat yang pertama dalam beberapa menit.',error:'Ada yang belum beres. Coba lagi sebentar.',saved:'Proposal tersimpan.'} as const;
+export type TranslationKey=keyof typeof id;
+export function t(key:TranslationKey){return id[key]}

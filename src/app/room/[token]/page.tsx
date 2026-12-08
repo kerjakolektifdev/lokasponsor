@@ -1,0 +1,1 @@
+import {RoomClient} from '@/components/deal-rooms/RoomClient';export default async function DealRoom({params}:{params:Promise<{token:string}>}){const{token}=await params;return <RoomClient token={token}/>}
