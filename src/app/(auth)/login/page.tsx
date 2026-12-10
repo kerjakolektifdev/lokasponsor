@@ -13,30 +13,56 @@ function LoginForm() {
   const [message, setMessage] = useState('');
   const [canResendVerification, setCanResendVerification] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [navigating, setNavigating] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('Memeriksa akun…');
   const [mfaRequired, setMfaRequired] = useState(false);
   const [mfaFactorId, setMfaFactorId] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setMessage(''); setCanResendVerification(false);
+    event.preventDefault();
+    setBusy(true);
+    setNavigating(false);
+    setLoadingMessage('Memeriksa email dan password…');
+    setMessage('');
+    setCanResendVerification(false);
     try {
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) {
-        if (error.code === 'email_not_confirmed') {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const result = (await response.json()) as {
+        data?: { userId: string };
+        error?: { code?: string; message?: string };
+      };
+      if (!response.ok) {
+        if (result.error?.code === 'EMAIL_NOT_CONFIRMED') {
           setCanResendVerification(true);
-          setMessage('Email belum diverifikasi. Verifikasi email sebelum masuk.');
+          setMessage(result.error.message ?? 'Email belum diverifikasi. Verifikasi email sebelum masuk.');
           return;
         }
-        throw error;
+        throw new Error(result.error?.message ?? 'Email atau password tidak sesuai.');
       }
+      const supabase = createClient();
+      const { data: sessionData, error: sessionError } = await supabase.auth.getUser();
+      if (sessionError || !sessionData.user || sessionData.user.id !== result.data?.userId) {
+        throw new Error('Sesi login belum siap. Silakan coba kembali.');
+      }
+      const user = sessionData.user;
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('status')
-        .eq('user_id', data.user.id)
+        .eq('user_id', user.id)
         .maybeSingle();
       if (profileError || !profile || profile.status === 'suspended') {
         await supabase.auth.signOut();
-        router.replace(profile?.status === 'suspended' ? '/account-suspended' : '/login?error=account');
+        if (profile?.status === 'suspended') {
+          setNavigating(true);
+          setLoadingMessage('Mengalihkan ke informasi akun…');
+          router.replace('/account-suspended');
+        } else {
+          router.replace('/login?error=account');
+        }
         return;
       }
       const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -53,12 +79,21 @@ function LoginForm() {
         }
       }
       const next = getSafeRedirectPath(params.get('next'));
-      router.replace(next); router.refresh();
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Email atau password tidak sesuai.'); }
-    finally { setBusy(false); }
+      setNavigating(true);
+      setLoadingMessage('Login berhasil. Menyiapkan workspace…');
+      router.replace(next);
+      router.refresh();
+    } catch (error) {
+      setNavigating(false);
+      setMessage(error instanceof Error ? error.message : 'Email atau password tidak sesuai.');
+    } finally {
+      setBusy(false);
+    }
   }
   async function resendVerification() {
     setBusy(true);
+    setNavigating(false);
+    setLoadingMessage('Mengirim email verifikasi…');
     setMessage('');
     try {
       const { error } = await createClient().auth.resend({ type: 'signup', email: email.trim() });
@@ -74,6 +109,8 @@ function LoginForm() {
   async function verifyMfa(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
+    setNavigating(false);
+    setLoadingMessage('Memverifikasi kode keamanan…');
     setMessage('');
     try {
       const supabase=createClient();
@@ -82,8 +119,12 @@ function LoginForm() {
       const {error}=await supabase.auth.mfa.verify({factorId:mfaFactorId,challengeId:challenge.id,code:mfaCode});
       if(error)throw error;
       const next = getSafeRedirectPath(params.get('next'));
-      router.replace(next); router.refresh();
+      setNavigating(true);
+      setLoadingMessage('Verifikasi berhasil. Menyiapkan workspace…');
+      router.replace(next);
+      router.refresh();
     } catch (error) {
+      setNavigating(false);
       setMessage(error instanceof Error ? error.message : 'Kode autentikasi tidak valid.');
     } finally {
       setBusy(false);
@@ -97,6 +138,128 @@ function LoginForm() {
         ? 'Status akun belum dapat diverifikasi. Silakan coba kembali atau hubungi administrator.'
         : ''
   );
-  return <main className="auth-layout"><section className="auth-aside"><Link href="/" className="brand"><span className="brandmark">L</span>LokaSponsor</Link><h1>Setiap peluang sponsor, lebih terarah.</h1><p>Kelola proposal, brand, dan hubungan sponsorship dari satu workspace.</p></section><section className="auth-main"><div className="auth-card"><Link href="/" className="sub">← Kembali ke beranda</Link>{mfaRequired?<><h1>Verifikasi autentikasi dua faktor</h1><p className="sub">Masukkan kode 6 digit dari aplikasi authenticator.</p><form onSubmit={verifyMfa}><div className="formfield"><label htmlFor="mfa-code">Kode authenticator</label><input id="mfa-code" className="input" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={mfaCode} onChange={e=>setMfaCode(e.target.value)} placeholder="123456"/></div><button className="btn" style={{width:'100%',marginTop:10}} disabled={busy||mfaCode.length!==6}>{busy?'Memverifikasi…':'Verifikasi & masuk'}</button></form></>:<><h1>Selamat datang kembali</h1><p className="sub">Masuk untuk melanjutkan workspace kamu.</p><form onSubmit={submit}><div className="formfield"><label htmlFor="email">Email</label><input id="email" className="input" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@email.com"/></div><div className="formfield"><label htmlFor="password">Password</label><input id="password" className="input" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password kamu"/></div><div className="auth-links"><Link href="/forgot-password">Lupa password?</Link></div><button className="btn" style={{width:'100%',marginTop:10}} disabled={busy}>{busy?'Memeriksa akun…':'Masuk'}</button></form>{canResendVerification&&<button type="button" className="btn secondary" style={{width:'100%',marginTop:10}} onClick={()=>void resendVerification()} disabled={busy}>Kirim ulang email verifikasi</button>}<p className="sub" style={{marginTop:20}}>Belum punya akun? <Link href="/register" className="text-link">Daftar gratis</Link></p></>}{displayMessage&&<p className="form-error" role="alert">{displayMessage}</p>}</div></section></main>;
+  return (
+    <main className="auth-layout">
+      <section className="auth-aside">
+        <Link href="/" className="brand">
+          <span className="brandmark">L</span>LokaSponsor
+        </Link>
+        <h1>Setiap peluang sponsor, lebih terarah.</h1>
+        <p>Kelola proposal, brand, dan hubungan sponsorship dari satu workspace.</p>
+      </section>
+      <section className="auth-main">
+        <div className="auth-card">
+          <Link href="/" className="sub">
+            ← Kembali ke beranda
+          </Link>
+          {mfaRequired ? (
+            <>
+              <h1>Verifikasi autentikasi dua faktor</h1>
+              <p className="sub">Masukkan kode 6 digit dari aplikasi authenticator.</p>
+              <form onSubmit={verifyMfa}>
+                <div className="formfield">
+                  <label htmlFor="mfa-code">Kode authenticator</label>
+                  <input
+                    id="mfa-code"
+                    className="input"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    value={mfaCode}
+                    onChange={(event) => setMfaCode(event.target.value)}
+                    placeholder="123456"
+                  />
+                </div>
+                <button
+                  className="btn"
+                  style={{ width: '100%', marginTop: 10 }}
+                  disabled={busy || mfaCode.length !== 6}
+                >
+                  {busy ? 'Memverifikasi…' : 'Verifikasi & masuk'}
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <h1>Selamat datang kembali</h1>
+              <p className="sub">Masuk untuk melanjutkan workspace kamu.</p>
+              <form onSubmit={submit}>
+                <div className="formfield">
+                  <label htmlFor="email">Email</label>
+                  <input
+                    id="email"
+                    className="input"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="nama@email.com"
+                  />
+                </div>
+                <div className="formfield">
+                  <label htmlFor="password">Password</label>
+                  <input
+                    id="password"
+                    className="input"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Password kamu"
+                  />
+                </div>
+                <div className="auth-links">
+                  <Link href="/forgot-password">Lupa password?</Link>
+                </div>
+                <button
+                  className="btn"
+                  style={{ width: '100%', marginTop: 10 }}
+                  disabled={busy}
+                >
+                  {busy ? 'Memeriksa akun…' : 'Masuk'}
+                </button>
+              </form>
+              {canResendVerification && (
+                <button
+                  type="button"
+                  className="btn secondary"
+                  style={{ width: '100%', marginTop: 10 }}
+                  onClick={() => void resendVerification()}
+                  disabled={busy}
+                >
+                  Kirim ulang email verifikasi
+                </button>
+              )}
+              <p className="sub" style={{ marginTop: 20 }}>
+                Belum punya akun?{' '}
+                <Link href="/register" className="text-link">
+                  Daftar gratis
+                </Link>
+              </p>
+            </>
+          )}
+          {displayMessage && (
+            <p className="form-error" role="alert">
+              {displayMessage}
+            </p>
+          )}
+        </div>
+      </section>
+      {(busy || navigating) && (
+        <div className="auth-loading-overlay" role="status" aria-live="polite">
+          <div className="auth-loading-card">
+            <span className="auth-loading-spinner" aria-hidden="true" />
+            <div>
+              <strong>{navigating ? 'Menyiapkan workspace' : 'Tunggu sebentar'}</strong>
+              <p>{loadingMessage}</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
 }
 export default function Login(){return <Suspense fallback={<main className="auth-main">Memuat…</main>}><LoginForm/></Suspense>}

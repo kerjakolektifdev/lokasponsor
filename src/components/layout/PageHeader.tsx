@@ -1,1 +1,32 @@
-import Link from 'next/link';export function PageHeader({eyebrow,title,description,action,href='/proposals/new'}:{eyebrow:string;title:string;description:string;action?:string;href?:string}){return <div style={{display:'flex',justifyContent:'space-between',alignItems:'end',gap:18,flexWrap:'wrap',marginBottom:24}}><div><div className="eyebrow">{eyebrow}</div><h1 className="h1">{title}</h1><p className="sub">{description}</p></div>{action&&<Link className="btn" href={href}>＋ {action}</Link>}</div>}
+import Link from 'next/link';
+
+type PageHeaderProps = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  action?: string;
+  href?: string;
+};
+
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  action,
+  href = '/proposals/new',
+}: PageHeaderProps) {
+  return (
+    <header className="page-header">
+      <div className="page-header-copy">
+        <div className="eyebrow">{eyebrow}</div>
+        <h1 className="h1">{title}</h1>
+        <p className="sub">{description}</p>
+      </div>
+      {action && (
+        <Link className="btn" href={href}>
+          ＋ {action}
+        </Link>
+      )}
+    </header>
+  );
+}

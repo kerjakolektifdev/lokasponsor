@@ -5,7 +5,7 @@ import {Search,Send} from 'lucide-react';
 import {createClient} from '@/lib/supabase/browser';
 import {mergeSupportMessages,type SupportMessage} from '@/features/support/messages';
 
-type Conversation={id:string;customer_id:string;subject:string;status:string;priority:string;channel:string;last_message_at:string};
+type Conversation={id:string;customer_id:string;customer_name:string;subject:string;status:string;priority:string;channel:string;last_message_at:string};
 
 export function AdminSupportWorkspace(){
  const[conversations,setConversations]=useState<Conversation[]>([]);
@@ -32,7 +32,7 @@ export function AdminSupportWorkspace(){
   }).subscribe();
   return()=>{void supabase.removeChannel(channel)};
  },[selected]);
- const filtered=useMemo(()=>conversations.filter(c=>`${c.subject} ${c.customer_id}`.toLowerCase().includes(query.toLowerCase())),[conversations,query]);
+ const filtered=useMemo(()=>conversations.filter(c=>`${c.subject} ${c.customer_name} ${c.customer_id}`.toLowerCase().includes(query.toLowerCase())),[conversations,query]);
  async function choose(id:string){
   selectedRef.current=id;
   setSelected(id);setMessages([]);
@@ -59,19 +59,19 @@ export function AdminSupportWorkspace(){
     <div className="support-toolbar"><Search size={16}/><input className="input" aria-label="Cari percakapan" placeholder="Cari pelanggan atau percakapan" value={query} onChange={e=>setQuery(e.target.value)}/></div>
     <div className="support-tabs"><button className="support-tab active">Open</button><button className="support-tab">Unassigned</button><button className="support-tab">All</button></div>
     {filtered.length?filtered.map(c=>{
-     const initials=c.subject.split(' ').map(v=>v[0]).join('').slice(0,2).toUpperCase();
+     const initials=c.customer_name.split(' ').map(v=>v[0]).join('').slice(0,2).toUpperCase();
      return <button key={c.id} className={`conversation-row ${selected===c.id?'active':''}`} onClick={()=>void choose(c.id)}>
-      <span className="avatar">{initials||'CS'}</span><span className="conversation-meta"><b>{c.subject}</b><p>{c.channel} · {c.priority}</p></span><span className="conversation-time">{new Date(c.last_message_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</span>
+      <span className="avatar">{initials||'US'}</span><span className="conversation-meta"><b>{c.customer_name}</b><p>{c.subject} · {c.channel} · {c.priority}</p></span><span className="conversation-time">{new Date(c.last_message_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</span>
      </button>;
     }):<div className="support-empty">Belum ada percakapan support.</div>}
    </aside>
    <section className="support-thread">
     <div className="thread-main">
-     <header className="thread-header">{current?<div><b>{current.subject}</b><small>{current.status} · Customer {current.customer_id.slice(0,8)}</small></div>:<div><b>Support workspace</b><small>Pilih percakapan</small></div>}<span className="pill">{current?.priority??'Live'}</span></header>
-     <div className="thread-messages">{messages.length?messages.map(m=><div key={m.id} className={`message-bubble ${m.sender_type==='admin'?'admin':''}`}><p>{m.body}</p><small>{m.sender_type==='admin'?'Anda':'Pelanggan'} · {new Date(m.created_at).toLocaleString('id-ID')}</small></div>):<div className="support-empty">{selected?'Riwayat pesan belum tersedia.':'Pilih percakapan untuk melihat pesan.'}</div>}</div>
+     <header className="thread-header">{current?<div><b>{current.customer_name}</b><small>{current.subject} · {current.status} · ID {current.customer_id}</small></div>:<div><b>Support workspace</b><small>Pilih percakapan</small></div>}<span className="pill">{current?.priority??'Live'}</span></header>
+     <div className="thread-messages">{messages.length?messages.map(m=><div key={m.id} className={`message-bubble ${m.sender_type==='admin'?'admin':''}`}><p>{m.body}</p><small>{m.sender_type==='admin'?'Anda':m.sender_type==='system'?'Balasan otomatis':'Pelanggan'} · {new Date(m.created_at).toLocaleString('id-ID')}</small></div>):<div className="support-empty">{selected?'Riwayat pesan belum tersedia.':'Pilih percakapan untuk melihat pesan.'}</div>}</div>
      <form className="thread-compose" onSubmit={send}><textarea className="input" aria-label="Balas pelanggan" placeholder="Tulis balasan..." value={message} onChange={e=>setMessage(e.target.value)}/><button className="btn" type="submit" disabled={!selected||!message.trim()}><Send size={15}/>Kirim</button></form>
     </div>
-    <aside className="customer-panel"><h3>CUSTOMER 360</h3><div className="customer-detail">{current?<>ID {current.customer_id}<br/>Status {current.status}<br/>Channel {current.channel}</>:<>Pilih pelanggan untuk melihat ringkasan.</>}</div><h3>STATUS</h3><span className="pill green">{current?.status??'—'}</span></aside>
+    <aside className="customer-panel"><h3>CUSTOMER 360</h3><div className="customer-detail">{current?<>Nama {current.customer_name}<br/>ID <code>{current.customer_id}</code><br/>Status {current.status}<br/>Channel {current.channel}</>:<>Pilih pelanggan untuk melihat ringkasan.</>}</div><h3>STATUS</h3><span className="pill green">{current?.status??'—'}</span></aside>
    </section>
   </div>
  </div>

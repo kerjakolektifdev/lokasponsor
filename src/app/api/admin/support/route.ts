@@ -12,5 +12,15 @@ export async function GET(){
   ]);
   if(conversationError&&conversationError.code==='PGRST205')return NextResponse.json({data:{conversations:[],tickets:[],migrationRequired:true}});
   if(conversationError||ticketError)return NextResponse.json({error:'Support data unavailable'}, {status:500});
-  return NextResponse.json({data:{conversations:conversations??[],tickets:tickets??[],migrationRequired:false}});
+  const customerIds=[...new Set((conversations??[]).map(conversation=>conversation.customer_id))];
+  const{data:profiles,error:profileError}=customerIds.length
+    ?await admin.from('profiles').select('user_id,full_name').in('user_id',customerIds)
+    :{data:[],error:null};
+  if(profileError)return NextResponse.json({error:'Customer profiles unavailable'}, {status:500});
+  const names=new Map((profiles??[]).map(profile=>[profile.user_id,profile.full_name]));
+  const conversationsWithNames=(conversations??[]).map(conversation=>({
+    ...conversation,
+    customer_name:names.get(conversation.customer_id)||'Pengguna',
+  }));
+  return NextResponse.json({data:{conversations:conversationsWithNames,tickets:tickets??[],migrationRequired:false}});
 }

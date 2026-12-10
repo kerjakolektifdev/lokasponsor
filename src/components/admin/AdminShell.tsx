@@ -21,6 +21,7 @@ import {
   Layers,
   Headset,
   TicketCheck,
+  Code2,
 } from 'lucide-react';
 const items = [
   ['Overview', '/admin', Activity],
@@ -37,6 +38,7 @@ const items = [
   ['Announcements', '/admin/announcements', Megaphone],
   ['Feature Flags', '/admin/flags', Flag],
   ['Audit Logs', '/admin/audit', ClipboardList],
+  ['Dev Log', '/admin/dev-logs', Code2],
   ['Admins', '/admin/admins', UserCog],
   ['System', '/admin/system', Settings],
 ] as const;
