@@ -9,13 +9,22 @@ const { createClientMock, state } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: createClientMock }));
+vi.mock('server-only', () => ({}));
 
 import { POST } from '@/app/api/support/messages/route';
 
 function createSupabaseMock() {
   let insertedMessageId = 0;
   return {
-    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'customer-1' } } }) },
+    auth: {
+      getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'customer-1' } }, error: null }),
+      mfa: {
+        getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({
+          data: { currentLevel: 'aal1', nextLevel: 'aal1' },
+          error: null,
+        }),
+      },
+    },
     from: vi.fn((table: string) => {
       if (table === 'support_conversations') {
         return {

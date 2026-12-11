@@ -22,7 +22,40 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const { data: assurance, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      const mfaRequired = !error && assurance?.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2';
+      const assuranceUnavailable = Boolean(error || !assurance);
+      const path = request.nextUrl.pathname;
+      const mfaFlow =
+        path === '/login' ||
+        path === '/api/auth/login' ||
+        path === '/auth/callback';
+
+      if ((mfaRequired || assuranceUnavailable) && !mfaFlow) {
+        const status = mfaRequired ? 403 : 503;
+        const code = mfaRequired ? 'MFA_REQUIRED' : 'AUTHENTICATION_VERIFICATION_UNAVAILABLE';
+        const denied = path.startsWith('/api/')
+          ? NextResponse.json({ error: { code } }, { status })
+          : (() => {
+              const destination = request.nextUrl.clone();
+              destination.pathname = '/login';
+              destination.search = '';
+              destination.searchParams.set('error', mfaRequired ? 'mfa' : 'auth');
+              destination.searchParams.set(
+                'next',
+                `${request.nextUrl.pathname}${request.nextUrl.search}`,
+              );
+              return NextResponse.redirect(destination);
+            })();
+
+        response.cookies.getAll().forEach((cookie) => denied.cookies.set(cookie));
+        response = denied;
+      }
+    }
   }
 
   response.headers.set('X-Content-Type-Options', 'nosniff');

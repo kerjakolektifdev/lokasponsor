@@ -1,11 +1,11 @@
 import {NextResponse} from 'next/server';
-import {createClient} from '@/lib/supabase/server';
+import {getAuthenticatedContext} from '@/lib/supabase/auth-context';
 import {SUPPORT_ACKNOWLEDGEMENT} from '@/features/support/messages';
 
 export async function GET(request:Request){
- const supabase=await createClient();
- const{data:{user}}=await supabase.auth.getUser();
- if(!user)return NextResponse.json({error:'Unauthorized'}, {status:401});
+ const authContext=await getAuthenticatedContext();
+ if(!authContext)return NextResponse.json({error:'Unauthorized'}, {status:401});
+ const{supabase,user}=authContext;
  const conversationId=new URL(request.url).searchParams.get('conversationId');
  if(!conversationId)return NextResponse.json({error:'conversationId required'}, {status:400});
  const{data:conversation}=await supabase.from('support_conversations').select('id').eq('id',conversationId).eq('customer_id',user.id).maybeSingle();
@@ -16,9 +16,9 @@ export async function GET(request:Request){
 }
 
 export async function POST(request:Request){
- const supabase=await createClient();
- const{data:{user}}=await supabase.auth.getUser();
- if(!user)return NextResponse.json({error:'Unauthorized'}, {status:401});
+ const authContext=await getAuthenticatedContext();
+ if(!authContext)return NextResponse.json({error:'Unauthorized'}, {status:401});
+ const{supabase,user}=authContext;
  const body=await request.json().catch(()=>null) as {conversationId?:string;message?:string}|null;
  const conversationId=body?.conversationId?.trim();
  const message=body?.message?.trim();

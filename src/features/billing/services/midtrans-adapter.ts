@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getMidtransEnvironment } from '@/features/billing/services/midtrans-environment';
 
 type Json = Record<string, unknown>;
 
@@ -41,11 +42,25 @@ export async function processMidtransEvent(eventId: string) {
 
   const { data: payment, error: paymentError } = await admin
     .from('payments')
-    .select('id,organization_id,plan_code,amount,tax_amount,status,paid_at')
+    .select('id,organization_id,plan_code,amount,tax_amount,status,paid_at,raw_payload')
     .eq('provider', 'midtrans')
     .eq('midtrans_order_id', orderId)
     .maybeSingle();
+
   if (paymentError || !payment) throw new Error('MIDTRANS_PAYMENT_NOT_FOUND');
+  const environment = getMidtransEnvironment();
+  if (!environment) throw new Error('MIDTRANS_CONFIGURATION_INVALID');
+  if (
+    environment === 'production' &&
+    object(payment.raw_payload).environment !== 'production'
+  ) {
+    const { error } = await admin
+      .from('webhook_events')
+      .update({ status: 'ignored', processed_at: new Date().toISOString() })
+      .eq('id', event.id);
+    if (error) throw new Error('MIDTRANS_EVENT_UPDATE_FAILED');
+    return;
+  }
 
   const recordedAmount = amount(payment.amount);
   const recordedTax = amount(payment.tax_amount);

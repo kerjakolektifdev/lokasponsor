@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getLoginFingerprints, recordFailedLogin, recordSuccessfulLogin } from '@/lib/security/login-events';
+import { consumeRateLimit } from '@/lib/security/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 
 const loginSchema = z.object({
@@ -31,6 +32,30 @@ export async function POST(request: NextRequest) {
   const fingerprints = getLoginFingerprints(request, parsed.data.email);
 
   try {
+    if (!fingerprints.subjectHash) {
+      return NextResponse.json({ error: { code: 'LOGIN_UNAVAILABLE' } }, { status: 503 });
+    }
+
+    const limits = await Promise.all([
+      consumeRateLimit(`login-account:${fingerprints.subjectHash}`, 10, 900),
+      ...(fingerprints.ipHash
+        ? [consumeRateLimit(`login-ip:${fingerprints.ipHash}`, 60, 60)]
+        : []),
+    ]);
+    const blockedLimits = limits.filter((limit) => !limit.allowed);
+    if (blockedLimits.length) {
+      const retryAfter = Math.max(
+        1,
+        ...blockedLimits.map((limit) =>
+          Math.ceil((new Date(limit.resetAt).getTime() - Date.now()) / 1000),
+        ),
+      );
+      return NextResponse.json(
+        { error: { code: 'RATE_LIMITED' } },
+        { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+      );
+    }
+
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
 
@@ -50,8 +75,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const { data: assurance, error: assuranceError } =
+      await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assuranceError || !assurance) {
+      await supabase.auth.signOut();
+      return NextResponse.json(
+        { error: { code: 'AUTHENTICATION_VERIFICATION_UNAVAILABLE' } },
+        { status: 503 },
+      );
+    }
+
+    const mfaRequired = assurance.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2';
     await recordSuccessfulLogin(data.user.id, fingerprints);
-    return NextResponse.json({ data: { userId: data.user.id }, error: null });
+    return NextResponse.json(
+      { data: { userId: data.user.id, mfaRequired }, error: null },
+      { status: mfaRequired ? 202 : 200 },
+    );
   } catch (error) {
     console.error('Password login request failed.', {
       errorName: error instanceof Error ? error.name : 'UnknownError',

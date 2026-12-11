@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { consumeRateLimit } from '@/lib/security/rate-limit';
 import { processMidtransEvent } from '@/features/billing/services/midtrans-adapter';
+import { getMidtransEnvironment } from '@/features/billing/services/midtrans-environment';
 import { getMidtransEventId, verifyMidtransSignature } from '@/features/billing/services/midtrans-utils';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -27,6 +28,9 @@ export async function POST(request: NextRequest) {
 
   const serverKey = process.env.MIDTRANS_SERVER_KEY;
   if (!serverKey) return NextResponse.json({ error: { code: 'WEBHOOK_NOT_CONFIGURED' } }, { status: 503 });
+  if (!getMidtransEnvironment()) {
+    return NextResponse.json({ error: { code: 'PAYMENT_CONFIGURATION_INVALID' } }, { status: 503 });
+  }
 
   const rawBody = await request.text();
   let payload: Record<string, unknown> | null;

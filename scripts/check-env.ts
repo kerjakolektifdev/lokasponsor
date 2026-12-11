@@ -73,6 +73,13 @@ if (env.SUPABASE_SECRET_KEY && getSupabaseKeyRole(env.SUPABASE_SECRET_KEY) !== '
 }
 
 if (production) {
+  const deployedVercelEnvironment = ['production', 'preview'].includes(process.env.VERCEL_ENV ?? '');
+  if (deployedVercelEnvironment && env.MIDTRANS_ENVIRONMENT !== 'production') {
+    errors.push('MIDTRANS_ENVIRONMENT must be production in Vercel Production and Preview environments.');
+  }
+  if (deployedVercelEnvironment && env.MIDTRANS_SANDBOX_TEST_AMOUNT) {
+    errors.push('MIDTRANS_SANDBOX_TEST_AMOUNT must not be set in Vercel Production or Preview environments.');
+  }
   if (env.NEXT_PUBLIC_APP_URL && !env.NEXT_PUBLIC_APP_URL.startsWith('https://')) {
     errors.push('NEXT_PUBLIC_APP_URL must use HTTPS in production.');
   }

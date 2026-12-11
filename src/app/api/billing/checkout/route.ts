@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { plans } from '@/config/plans';
 import { getMidtransGrossAmount } from '@/features/billing/services/midtrans-utils';
+import { getMidtransEnvironment } from '@/features/billing/services/midtrans-environment';
 import { getEffectivePlanPrice } from '@/features/billing/services/plan-pricing';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getWorkspaceContext } from '@/lib/supabase/workspace';
@@ -40,6 +41,9 @@ function isMidtransRedirectUrl(value: string, environment: string): boolean {
 export async function POST(request: NextRequest) {
   const ctx = await getWorkspaceContext();
   if (!ctx) return NextResponse.json({ error: { code: 'UNAUTHENTICATED' } }, { status: 401 });
+  if (!['owner', 'admin'].includes(ctx.role)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN' } }, { status: 403 });
+  }
 
   const rate = await consumeRateLimit(`midtrans-checkout:${ctx.organizationId}`, 10, 60);
   if (!rate.allowed) {
@@ -58,8 +62,8 @@ export async function POST(request: NextRequest) {
   if (!serverKey) {
     return NextResponse.json({ error: { code: 'PAYMENT_NOT_CONFIGURED' } }, { status: 503 });
   }
-  const environment = process.env.MIDTRANS_ENVIRONMENT ?? 'sandbox';
-  if (environment !== 'sandbox' && environment !== 'production') {
+  const environment = getMidtransEnvironment();
+  if (!environment) {
     return NextResponse.json({ error: { code: 'PAYMENT_CONFIGURATION_INVALID' } }, { status: 503 });
   }
 

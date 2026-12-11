@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthenticatedContext } from '@/lib/supabase/auth-context';
 
 function getSessionIdentity(token:string){
   const payload=token.split('.')[1];
@@ -8,9 +8,9 @@ function getSessionIdentity(token:string){
   try{const normalized=payload.replace(/-/g,'+').replace(/_/g,'/');const claims=JSON.parse(Buffer.from(normalized,'base64').toString('utf8')) as {session_id?:string};return claims.session_id?createHash('sha256').update(claims.session_id).digest('hex'):null;}catch{return null;}
 }
 export async function getWorkspaceContext() {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return null;
+  const authContext = await getAuthenticatedContext();
+  if (!authContext) return null;
+  const { supabase, user } = authContext;
   const {data:{session}}=await supabase.auth.getSession();
   const identity=session?.access_token?getSessionIdentity(session.access_token):null;
   if(identity){

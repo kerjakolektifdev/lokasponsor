@@ -134,7 +134,11 @@ function LoginForm() {
   const displayMessage = message || (
     callbackError === 'verification'
       ? 'Tautan verifikasi atau pemulihan tidak valid atau kedaluwarsa.'
-      : callbackError === 'account'
+      : callbackError === 'auth'
+        ? 'Sesi keamanan belum dapat diverifikasi. Silakan coba kembali.'
+        : callbackError === 'mfa'
+        ? 'Verifikasi dua faktor diperlukan sebelum melanjutkan.'
+        : callbackError === 'account'
         ? 'Status akun belum dapat diverifikasi. Silakan coba kembali atau hubungi administrator.'
         : ''
   );
