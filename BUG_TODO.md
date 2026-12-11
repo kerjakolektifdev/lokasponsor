@@ -1,6 +1,6 @@
 # Bug and Follow-up Register
 
-This register records confirmed fixes and remaining work from the audit. “Fixed” means changed and validated in code; the commit was pushed, but the first Vercel deployment failed before the Next.js build, so the new app code is not live yet.
+This register records confirmed fixes and remaining work from the audit. “Fixed” means changed, validated, and included in a successful Vercel deployment where noted.
 
 ## Fixed
 
@@ -19,9 +19,9 @@ This register records confirmed fixes and remaining work from the audit. “Fixe
 
 | Priority | Issue / work | Location | Status / next action |
 |---|---|---|---|
-| HIGH | Production MFA/payment fixes are not live. | Vercel Production and Midtrans dashboard | **BLOCKED**: the first Vercel deployment failed before the Next.js build. Sandbox remains configured and runtime guards disable checkout and payment notifications. A successful deployment is still required. |
+| MEDIUM | Paid checkout is unavailable while Production remains in Sandbox mode. | Vercel Production Midtrans configuration | **BLOCKED by configuration**: deployed runtime guards reject Sandbox checkout/notifications. Configure Production credentials directly in Vercel before enabling payments; do not send keys in chat. |
 | HIGH | Live Midtrans notifications previously returned 401; subscription remained Free. | `/api/webhooks/midtrans` and provider credentials | **BLOCKED** pending owner verification that the active Midtrans environment/key matches the server configuration. Do not share the secret. Test only with Sandbox. |
-| MEDIUM | Production build precheck cannot pass with current local environment shape. | `.env.local` / production environment | **BLOCKED**: HTTPS app URL and production-only secrets are unavailable locally. Do not create placeholder secrets. |
+| MEDIUM | Local production build precheck lacks local production-shaped values. | `.env.local` | **BLOCKED locally only**: required HTTPS URL/secrets are unavailable here. The Vercel Production build succeeded; do not create placeholder secrets. |
 | MEDIUM | Full dependency audit reports 7 moderate advisories in development dependencies via Storybook/webpack, including `css-what`; npm reports no fix. | `package-lock.json`, Storybook dependency tree | **OPEN**: monitor upstream and reassess when compatible patched releases are available. Production-only audit reports 0 vulnerabilities. |
 | LOW | Full lint reports React purity / effect-state findings. | `src/app/(admin)/admin/page.tsx`; `src/app/(dashboard)/deal-rooms/page.tsx`; `src/app/(dashboard)/settings/api-keys/page.tsx`; `src/app/(dashboard)/settings/data-privacy/page.tsx`; `src/app/(dashboard)/settings/webhooks/page.tsx`; `src/app/(dashboard)/tasks/page.tsx`; `src/app/(dashboard)/trash/page.tsx`; `src/components/deal-rooms/RoomClient.tsx`; `src/components/marketing/LandingPage.tsx`; `src/components/team/TeamInvitations.tsx` | **OPEN**: full lint has 11 errors (mostly `react-hooks/set-state-in-effect`; two `Date.now` render-purity findings). These predate this change set and need component-specific refactors. |
 | INFO | Full lint reports internal `window.location.assign()` navigation warnings. | `src/app/account-suspended/page.tsx`; `src/components/admin/AdminWorkspaceHeader.tsx`; `src/components/layout/WorkspaceHeader.tsx`; `src/components/realtime/ControlListener.tsx` | **OPEN**: consider replacing with Next router navigation where behavior permits. |
@@ -37,3 +37,4 @@ This register records confirmed fixes and remaining work from the audit. “Fixe
 - Full `npm run lint`: 11 errors / 8 warnings remain.
 - Full and production-only dependency audit results are recorded in `SECURITY_AUDIT.md`.
 - Browser QA: 11 representative public/auth/error routes tested at 320, 390, 768, and 1440px with no horizontal overflow; missing-route and invalid Deal Room URLs render the designed 404. Authenticated workspace pages require a valid test account and were not browser-tested.
+- Production: Vercel deployment is Ready, `/` returns 200 without maintenance, and an invalid Deal Room URL returns the designed 404. Midtrans checkout remains disabled until Production credentials are configured.

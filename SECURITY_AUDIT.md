@@ -2,7 +2,7 @@
 
 ## Scope and limits
 
-This is a source-level audit. The code commit was pushed to GitHub and Vercel Production `MAINTENANCE_MODE` was set to `false` at the user's request. The first Vercel deployment failed before the Next.js build; no new application code is live yet. No Midtrans credential, payment, Supabase database, DNS setting, or database migration was changed or tested. The review does not certify the site as secure.
+This is a source-level audit. The code commits were pushed to GitHub; Vercel Production `MAINTENANCE_MODE` was set to `false`, and the latest deployment is Ready. Browser checks confirmed `https://lokasponsor.com/` serves the normal landing page and the branded 404. Sandbox remains configured, so deployed runtime guards disable checkout and payment notifications. No Midtrans credential, payment, Supabase database, DNS setting, or database migration was changed or tested. The review does not certify the site as secure.
 
 Inventory found 70 App Router pages and 69 API route files (88 exported HTTP handlers), plus `/auth/callback`. Static literal-link checking found and fixed one missing page route; after the fix, no unmatched literal internal links remained. `next build` lists `/pitching/bulk` and completes successfully.
 
@@ -30,7 +30,8 @@ Prior local evidence showed production webhook requests returning HTTP 401 and t
 - Targeted ESLint on changed files: **PASS**.
 - Full `npm run lint`: **FAIL**, 11 pre-existing errors and 8 warnings; details are in `BUG_TODO.md`.
 - `npx next build`: **PASS**, route inventory emitted and `/pitching/bulk` present.
-- `npm run build`: **BLOCKED** by local production environment validation: HTTPS `NEXT_PUBLIC_APP_URL` and production secrets are unavailable. No fake secrets were added. The direct Next build was run only as a local compile/build check. The first Vercel deployment failed because Sandbox mode/test amount was configured; the checker now permits this safe disabled-payment mode with warnings, pending the next deployment result.
+- `npm run build`: **BLOCKED** by local production environment validation: HTTPS `NEXT_PUBLIC_APP_URL` and production secrets are unavailable. No fake secrets were added. The direct Next build passed, and Vercel deployment `dpl_9nwiCX1CsXMMhrnssyX7hZNctFTm` completed successfully after the checker was updated to permit the safe disabled-payment mode with warnings.
+- Production browser check: **PASS**, homepage returns 200 with maintenance off; unknown and invalid Deal Room routes return the designed 404. Mobile homepage and 404 have no horizontal overflow at 320px.
 - `npm audit --omit=dev`: **PASS**, 0 production dependency advisories.
 - Full `npm audit`: **FAIL**, 7 moderate development-dependency advisories through Storybook/webpack packages; npm reported no available fix for `css-what`.
 - Static literal internal-link scan: **PASS**, 0 unmatched links after adding the missing page. Dynamic links, interactive behavior, and authenticated flows were not browser-crawled.

@@ -11,7 +11,7 @@ Status definitions: **PASS** = verified by a local check for the stated scope; *
 | Session management | PASS | Source review confirmed `SameSite=Lax` and production `Secure` cookie settings and workspace session-revocation checks. Full cookie attribute and session-fixation testing was not performed. |
 | Injection (SQL/command) | NOT TESTED | The inspected application code predominantly uses Supabase query builders/RPCs. All SQL functions/migrations and command execution surfaces were not exhaustively audited. |
 | Cryptographic failures / sensitive data | NOT TESTED | Secret-pattern scan matched only examples/test paths and withheld values. The ignored local `.env.local` was not read; key rotation/history completeness cannot be certified. |
-| Security misconfiguration | PASS | Source contains strict deployed Midtrans Production-mode checks. Production settings, Vercel variables, TLS, DNS, and Supabase project settings were not accessed. |
+| Security misconfiguration | PASS | Deployed runtime guard disables Midtrans when Production mode is not configured; Vercel build logs show the explicit warning. Payment credential values, TLS, DNS, and Supabase project settings were not inspected. |
 | Cross-site scripting | NOT TESTED | React rendering escapes text by default; no comprehensive taint review or browser payload testing was performed. |
 | Insecure design / payment abuse | PASS | Source review confirmed checkout authorization, Sandbox mode restrictions, server-side signature validation, and amount checks. Live signed notification and concurrent/idempotency behavior remain unverified. |
 | Security logging and monitoring | NOT TESTED | Login and audit events exist; rate-limit checks added to login. Alerting, log retention, redaction across every path, and provider dashboards were not reviewed. |
@@ -35,7 +35,7 @@ Status definitions: **PASS** = verified by a local check for the stated scope; *
 | Dependency audit | FAIL | Production dependencies: 0 advisories. Full audit: 7 moderate development-tree advisories with no npm fix available. |
 | Production secrets | BLOCKED | No live credentials were read or changed. Current Vercel and Midtrans values must be independently verified by the owner. |
 | Database access / RLS / backup | BLOCKED | No production or staging database was queried or mutated in this audit. RLS and recovery remain unverified. |
-| Deployment, DNS, SSL, firewall | BLOCKED | No production scanning or changes were performed. |
+| Deployment, DNS, SSL, firewall | PASS | Latest Vercel deployment is Ready and homepage was checked. DNS, SSL configuration, firewall rules, and broader production scanning were not tested. |
 | Route and link inventory | PASS | 70 App Router pages; 69 API route files / 88 HTTP exports plus `/auth/callback`. Static literal links have no unmatched target after the bulk page fix. Dynamic/authenticated navigation was not browser-tested. |
 
 ## Payment-specific checklist

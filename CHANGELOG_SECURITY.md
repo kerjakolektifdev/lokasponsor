@@ -1,6 +1,6 @@
 # Security and Bug-Fix Changelog
 
-Security/UI changes were committed as `8b9c12f` and pushed to `origin/main`. Vercel Production `MAINTENANCE_MODE` was set to `false` at the user's request. The first auto-deployment failed before the Next.js build, so the new app code is not live yet. No Midtrans credential, production database, or migration was changed.
+Security/UI changes were committed as `8b9c12f` and `5f990cb`, then pushed to `origin/main`. Vercel Production `MAINTENANCE_MODE` was set to `false`; deployment `dpl_9nwiCX1CsXMMhrnssyX7hZNctFTm` is Ready and serves `lokasponsor.com`. Midtrans remains Sandbox, so deployed guards disable checkout and notifications. No payment credential, production database, or migration was changed.
 
 ## Authentication and authorization
 
@@ -38,3 +38,4 @@ Security/UI changes were committed as `8b9c12f` and pushed to `origin/main`. Ver
 - `npm audit --omit=dev`: 0 vulnerabilities; full `npm audit`: 7 moderate development dependency advisories, no npm fix available.
 - Full `npm run lint`: 11 existing errors / 8 warnings remain; see `BUG_TODO.md`.
 - `npm run build`: production environment precheck blocked because required local production values are unavailable. No placeholder secrets were added.
+- Vercel Production deployment succeeded with explicit warnings that Sandbox checkout/notifications are disabled.
