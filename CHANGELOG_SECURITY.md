@@ -1,6 +1,6 @@
 # Security and Bug-Fix Changelog
 
-All changes below are local worktree changes. No commit, push, deployment, credential mutation, or database write/migration was performed.
+Security/UI changes were committed as `8b9c12f` and pushed to `origin/main`. Vercel Production `MAINTENANCE_MODE` was set to `false` at the user's request. The first auto-deployment failed before the Next.js build, so the new app code is not live yet. No Midtrans credential, production database, or migration was changed.
 
 ## Authentication and authorization
 
@@ -14,7 +14,7 @@ All changes below are local worktree changes. No commit, push, deployment, crede
 ## Midtrans and billing
 
 - Added `src/features/billing/services/midtrans-environment.ts`; Sandbox is only accepted in local development, while production and Preview require Production mode.
-- Enforced the environment in checkout, webhook ingress, event processing, plans UI, and `scripts/check-env.ts`.
+- Enforced the environment in checkout, webhook ingress, event processing, and plans UI. Production builds now emit an explicit warning rather than failing when Sandbox is retained, while runtime guards keep checkout and notifications disabled.
 - Prevented production processing from activating legacy payment records created in Sandbox.
 - Updated `.env.example` and `docs/MIDTRANS_SETUP.md`; Sandbox test pricing is documented for local testing only.
 - Added environment, login, and billing authorization tests.

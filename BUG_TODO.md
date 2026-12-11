@@ -1,13 +1,13 @@
 # Bug and Follow-up Register
 
-This register records confirmed fixes and remaining work from the local audit. “Fixed” means changed and validated in this worktree only; it does not mean production has been updated.
+This register records confirmed fixes and remaining work from the audit. “Fixed” means changed and validated in code; the commit was pushed, but the first Vercel deployment failed before the Next.js build, so the new app code is not live yet.
 
 ## Fixed
 
 | Priority | Issue | Location | Resolution / validation |
 |---|---|---|---|
 | HIGH | MFA-enrolled users could use an AAL1 session against protected endpoints. | `src/app/api/auth/login/route.ts`, `src/proxy.ts`, `src/lib/supabase/auth-context.ts`, authenticated API handlers | Added AAL2 checks for enrolled users, fail-closed behavior, explicit MFA-pending login response, and regression tests. `npm test` and typecheck pass. |
-| MEDIUM | Production/Preview could process Sandbox payments against its configured database. | `src/features/billing/services/midtrans-environment.ts`, checkout/webhook/adapter, `scripts/check-env.ts` | Sandbox is accepted only in local development. Added production-mode validation and tests. The production environment must still be changed/deployed with approval. |
+| MEDIUM | Production/Preview could process Sandbox payments against its configured database. | `src/features/billing/services/midtrans-environment.ts`, checkout/webhook/adapter, `scripts/check-env.ts` | Runtime guards reject Sandbox payments and notifications in deployments. The site can build with Sandbox configuration but reports that paid checkout is disabled. |
 | MEDIUM | Non-owner/admin workspace members could initiate paid checkout. | `src/app/api/billing/checkout/route.ts`, plans page | Added owner/admin authorization in the API and UI; viewer/member route tests pass. |
 | MEDIUM | Login brute force was logged but not rate-limited. | `src/app/api/auth/login/route.ts` | Added per-account and per-IP limits before sign-in; request returns 429 with `Retry-After`. Tests pass. |
 | LOW | Pitching page linked to a nonexistent bulk page. | `src/app/(dashboard)/pitching/page.tsx` and new bulk page/component | Implemented bulk draft creation; static route-link scan has no missing targets and build lists the route. |
@@ -19,7 +19,7 @@ This register records confirmed fixes and remaining work from the local audit. �
 
 | Priority | Issue / work | Location | Status / next action |
 |---|---|---|---|
-| HIGH | Production MFA/payment fixes are not deployed. | Vercel Production and Midtrans dashboard | **BLOCKED** by the user’s no-deploy/no-credential-change instruction. Confirm the active environment and perform an approved deployment/configuration update. |
+| HIGH | Production MFA/payment fixes are not live. | Vercel Production and Midtrans dashboard | **BLOCKED**: the first Vercel deployment failed before the Next.js build. Sandbox remains configured and runtime guards disable checkout and payment notifications. A successful deployment is still required. |
 | HIGH | Live Midtrans notifications previously returned 401; subscription remained Free. | `/api/webhooks/midtrans` and provider credentials | **BLOCKED** pending owner verification that the active Midtrans environment/key matches the server configuration. Do not share the secret. Test only with Sandbox. |
 | MEDIUM | Production build precheck cannot pass with current local environment shape. | `.env.local` / production environment | **BLOCKED**: HTTPS app URL and production-only secrets are unavailable locally. Do not create placeholder secrets. |
 | MEDIUM | Full dependency audit reports 7 moderate advisories in development dependencies via Storybook/webpack, including `css-what`; npm reports no fix. | `package-lock.json`, Storybook dependency tree | **OPEN**: monitor upstream and reassess when compatible patched releases are available. Production-only audit reports 0 vulnerabilities. |

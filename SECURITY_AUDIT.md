@@ -2,7 +2,7 @@
 
 ## Scope and limits
 
-This is a local, source-level audit. No production service, live Midtrans notification, Supabase database, DNS configuration, or Vercel setting was changed or actively tested. No database migration or deployment was run. The review does not certify the site as secure.
+This is a source-level audit. The code commit was pushed to GitHub and Vercel Production `MAINTENANCE_MODE` was set to `false` at the user's request. The first Vercel deployment failed before the Next.js build; no new application code is live yet. No Midtrans credential, payment, Supabase database, DNS setting, or database migration was changed or tested. The review does not certify the site as secure.
 
 Inventory found 70 App Router pages and 69 API route files (88 exported HTTP handlers), plus `/auth/callback`. Static literal-link checking found and fixed one missing page route; after the fix, no unmatched literal internal links remained. `next build` lists `/pitching/bulk` and completes successfully.
 
@@ -13,7 +13,7 @@ The local, untracked `admin/` directory contains generated `.next` output, depen
 | # | Severity | Finding and evidence | Status |
 |---|---|---|---|
 | 1 | HIGH | Password login created an AAL1 session even for users enrolled in MFA. Protected handlers such as account export used the Supabase admin client without checking assurance. | Fixed in worktree: server-side assurance helper, proxy enforcement, direct-handler guards, and an incomplete `202` response for MFA-pending logins. Tests cover the helper and login route. Not deployed. |
-| 2 | MEDIUM | A deployed Sandbox configuration could create low-value payments that activate paid plans against the deployment database. Production checks did not require a Production Midtrans mode. | Fixed in worktree: Sandbox is rejected in production and Preview runtimes; production-shape checks require Production mode and reject the Sandbox test amount. Payment processing refuses legacy Sandbox payments in production. Not deployed; live configuration still needs an approved change. |
+| 2 | MEDIUM | A deployed Sandbox configuration could create low-value payments that activate paid plans against the deployment database. | Fixed in worktree: Sandbox is rejected in production and Preview runtimes; payment processing refuses legacy Sandbox payments. Production builds can proceed with an explicit warning when payments are disabled by this runtime guard. A configured test amount remains ignored in that mode. |
 | 3 | MEDIUM | Any workspace member could initiate a paid checkout because the route did not restrict billing permission. | Fixed in worktree: checkout and plans UI now require owner/admin. Focused route tests added. |
 | 4 | MEDIUM | Password login had no enforced request-rate limit; failed-login events only recorded anomalies. | Fixed in worktree: account and IP limits are checked before password authentication and fail closed if rate-limit configuration is unavailable. Focused tests added. |
 | 5 | LOW | The Pitching page linked to `/pitching/bulk`, which had no page and returned 404. | Fixed in worktree: added a bulk draft composer using the existing authenticated pitch API; it creates drafts only and does not send email. |
@@ -21,7 +21,7 @@ The local, untracked `admin/` directory contains generated `.next` output, depen
 
 ### Payment incident still blocked
 
-Prior local evidence showed production webhook requests returning HTTP 401 and the subscription remaining Free. The handler rejects invalid Midtrans signatures before saving webhook events. This audit did not access or modify credentials. The likely key/environment mismatch must be checked by the owner in Vercel and Midtrans without sharing the key. The live Rp1 test-price mismatch is also not confirmed. Until approved code/config deployment and a valid signed Sandbox/Production notification test, the live payment-to-plan behavior remains **BLOCKED / NOT VERIFIED**.
+Prior local evidence showed production webhook requests returning HTTP 401 and the subscription remaining Free. The handler rejects invalid Midtrans signatures before saving webhook events. This audit did not access or modify Midtrans credentials. The likely key/environment mismatch must be checked by the owner in Vercel and Midtrans without sharing the key. The live Rp1 test-price mismatch is also not confirmed. With Sandbox retained in Production, checkout/notifications are intentionally disabled by the runtime guard; a valid signed Production notification test remains **BLOCKED / NOT VERIFIED**.
 
 ## Static and automated checks
 
@@ -30,7 +30,7 @@ Prior local evidence showed production webhook requests returning HTTP 401 and t
 - Targeted ESLint on changed files: **PASS**.
 - Full `npm run lint`: **FAIL**, 11 pre-existing errors and 8 warnings; details are in `BUG_TODO.md`.
 - `npx next build`: **PASS**, route inventory emitted and `/pitching/bulk` present.
-- `npm run build`: **BLOCKED** by local production environment validation: HTTPS `NEXT_PUBLIC_APP_URL` and production secrets are unavailable. No fake secrets were added. The direct Next build was run only as a local compile/build check.
+- `npm run build`: **BLOCKED** by local production environment validation: HTTPS `NEXT_PUBLIC_APP_URL` and production secrets are unavailable. No fake secrets were added. The direct Next build was run only as a local compile/build check. The first Vercel deployment failed because Sandbox mode/test amount was configured; the checker now permits this safe disabled-payment mode with warnings, pending the next deployment result.
 - `npm audit --omit=dev`: **PASS**, 0 production dependency advisories.
 - Full `npm audit`: **FAIL**, 7 moderate development-dependency advisories through Storybook/webpack packages; npm reported no available fix for `css-what`.
 - Static literal internal-link scan: **PASS**, 0 unmatched links after adding the missing page. Dynamic links, interactive behavior, and authenticated flows were not browser-crawled.

@@ -42,10 +42,10 @@ Status definitions: **PASS** = verified by a local check for the stated scope; *
 
 - [x] Verify signatures before processing notification data in source.
 - [x] Compare notification gross amount with persisted amount plus tax in source.
-- [x] Require configured Production mode in production/Preview code paths.
+- [x] Require configured Production mode for live payments; non-Production mode disables checkout and notifications in production/Preview.
 - [x] Reject legacy Sandbox payment records when processing in Production.
 - [x] Protect checkout with workspace owner/admin authorization.
 - [ ] Verify active live key/environment match; **BLOCKED**.
 - [ ] Exercise valid, invalid, duplicate, pending, settlement, expiry, cancel, deny, and refund notifications against isolated Sandbox data; **NOT TESTED**.
 - [ ] Verify the production Rp149,000 vs Sandbox test-amount discrepancy; **BLOCKED**.
-- [ ] Deploy the code/config changes; **BLOCKED** pending approval.
+- [ ] Verify a valid signed Production notification after Production credentials are configured; **BLOCKED**.

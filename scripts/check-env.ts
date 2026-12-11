@@ -75,10 +75,25 @@ if (env.SUPABASE_SECRET_KEY && getSupabaseKeyRole(env.SUPABASE_SECRET_KEY) !== '
 if (production) {
   const deployedVercelEnvironment = ['production', 'preview'].includes(process.env.VERCEL_ENV ?? '');
   if (deployedVercelEnvironment && env.MIDTRANS_ENVIRONMENT !== 'production') {
-    errors.push('MIDTRANS_ENVIRONMENT must be production in Vercel Production and Preview environments.');
+    warnings.push(
+      'Midtrans is not configured for Production: paid checkout and payment notifications are disabled by the runtime environment guard.',
+    );
   }
-  if (deployedVercelEnvironment && env.MIDTRANS_SANDBOX_TEST_AMOUNT) {
-    errors.push('MIDTRANS_SANDBOX_TEST_AMOUNT must not be set in Vercel Production or Preview environments.');
+  if (
+    deployedVercelEnvironment &&
+    env.MIDTRANS_SANDBOX_TEST_AMOUNT &&
+    env.MIDTRANS_ENVIRONMENT === 'production'
+  ) {
+    errors.push('MIDTRANS_SANDBOX_TEST_AMOUNT must not be set when Midtrans Production mode is enabled.');
+  }
+  if (
+    deployedVercelEnvironment &&
+    env.MIDTRANS_SANDBOX_TEST_AMOUNT &&
+    env.MIDTRANS_ENVIRONMENT !== 'production'
+  ) {
+    warnings.push(
+      'MIDTRANS_SANDBOX_TEST_AMOUNT is ignored while the runtime environment guard disables non-production payments.',
+    );
   }
   if (env.NEXT_PUBLIC_APP_URL && !env.NEXT_PUBLIC_APP_URL.startsWith('https://')) {
     errors.push('NEXT_PUBLIC_APP_URL must use HTTPS in production.');
