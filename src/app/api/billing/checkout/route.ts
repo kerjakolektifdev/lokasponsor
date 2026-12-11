@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { plans } from '@/config/plans';
 import { getMidtransGrossAmount } from '@/features/billing/services/midtrans-utils';
+import { getEffectivePlanPrice } from '@/features/billing/services/plan-pricing';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getWorkspaceContext } from '@/lib/supabase/workspace';
 import { consumeRateLimit } from '@/lib/security/rate-limit';
@@ -76,13 +77,15 @@ export async function POST(request: NextRequest) {
 
   const plan = plans[parsed.data.planCode];
   const taxRate = Number(process.env.TAX_RATE_PPN ?? 0.11);
+  let planPrice: number;
   let grossAmount: number;
   try {
-    grossAmount = getMidtransGrossAmount(plan.price, taxRate);
+    planPrice = getEffectivePlanPrice(plan.price, environment);
+    grossAmount = getMidtransGrossAmount(planPrice, taxRate);
   } catch {
     return NextResponse.json({ error: { code: 'PAYMENT_CONFIGURATION_INVALID' } }, { status: 503 });
   }
-  const taxAmount = grossAmount - plan.price;
+  const taxAmount = grossAmount - planPrice;
   const orderId = `LS-${Date.now()}-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
   const admin = createAdminClient();
   const { data: payment, error: paymentError } = await admin
@@ -93,7 +96,7 @@ export async function POST(request: NextRequest) {
       midtrans_order_id: orderId,
       scalev_order_id: orderId,
       plan_code: parsed.data.planCode,
-      amount: plan.price,
+      amount: planPrice,
       tax_amount: taxAmount,
       status: 'pending',
       raw_payload: { provider: 'midtrans', environment },
@@ -122,7 +125,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         transaction_details: { order_id: orderId, gross_amount: grossAmount },
         item_details: [
-          { id: parsed.data.planCode, name: `Paket ${plan.name}`, price: plan.price, quantity: 1 },
+          { id: parsed.data.planCode, name: `Paket ${plan.name}`, price: planPrice, quantity: 1 },
           ...(taxAmount > 0
             ? [{ id: 'ppn', name: `PPN (${Math.round(taxRate * 100)}%)`, price: taxAmount, quantity: 1 }]
             : []),

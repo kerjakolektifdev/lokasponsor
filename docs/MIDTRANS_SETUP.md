@@ -8,10 +8,13 @@ Set these in local `.env.local` and in Vercel Project Settings → Environment V
 
 - `MIDTRANS_SERVER_KEY`: server-side key from the Midtrans Sandbox dashboard. Never expose or commit this value.
 - `MIDTRANS_ENVIRONMENT`: set to `sandbox` while testing. Change to `production` only after production credentials and the production notification URL are configured.
+- `MIDTRANS_SANDBOX_TEST_AMOUNT`: optional positive integer override for all paid plan prices while `MIDTRANS_ENVIRONMENT=sandbox`. Remove it after testing; it is ignored in Midtrans production mode.
 - `NEXT_PUBLIC_APP_URL`: the app's public HTTPS URL in Vercel.
 - `TAX_RATE_PPN`: tax rate used to calculate the Snap transaction total; defaults to `0.11`.
 
 The hosted redirect flow does not need the Client Key in the application.
+
+For a temporary low-value checkout test, set `MIDTRANS_SANDBOX_TEST_AMOUNT=1` in the relevant Vercel environment. Both the plans page and checkout use that amount only in Sandbox; the configured Pro and Business prices remain unchanged for production payments. Remove the variable and redeploy to restore the normal Sandbox prices.
 
 ## Database and notification URL
 

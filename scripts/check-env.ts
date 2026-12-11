@@ -24,6 +24,9 @@ const schema = z.object({
   SCALEV_CHECKOUT_URL_BUSINESS: optionalString(z.string().url()),
   MIDTRANS_SERVER_KEY: optionalString(),
   MIDTRANS_ENVIRONMENT: optionalString(z.enum(['sandbox', 'production'])),
+  MIDTRANS_SANDBOX_TEST_AMOUNT: optionalString(
+    z.string().regex(/^[1-9]\d*$/).refine((value) => Number.isSafeInteger(Number(value))),
+  ),
   UPSTASH_REDIS_REST_URL: optionalString(z.string().url()),
   UPSTASH_REDIS_REST_TOKEN: optionalString(),
   RESEND_API_KEY: optionalString(),
