@@ -1,1 +1,1 @@
-import {RoomClient} from '@/components/deal-rooms/RoomClient';export default async function DealRoom({params}:{params:Promise<{token:string}>}){const{token}=await params;return <RoomClient token={token}/>}
+import {redirect} from 'next/navigation';import {RoomClient} from '@/components/deal-rooms/RoomClient';export default async function DealRoom({params}:{params:Promise<{token:string}>}){if(process.env.MAINTENANCE_MODE==='true')redirect('/maintenance');const{token}=await params;return <RoomClient token={token}/>}

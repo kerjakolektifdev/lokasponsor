@@ -1,0 +1,41 @@
+# Midtrans Sandbox setup
+
+The billing checkout uses Midtrans Snap's hosted redirect flow. It sends customers to Midtrans and relies on signed server notifications to activate a subscription; a browser redirect alone never marks a payment as paid.
+
+## Environment variables
+
+Set these in local `.env.local` and in Vercel Project Settings → Environment Variables:
+
+- `MIDTRANS_SERVER_KEY`: server-side key from the Midtrans Sandbox dashboard. Never expose or commit this value.
+- `MIDTRANS_ENVIRONMENT`: set to `sandbox` while testing. Change to `production` only after production credentials and the production notification URL are configured.
+- `NEXT_PUBLIC_APP_URL`: the app's public HTTPS URL in Vercel.
+- `TAX_RATE_PPN`: tax rate used to calculate the Snap transaction total; defaults to `0.11`.
+
+The hosted redirect flow does not need the Client Key in the application.
+
+## Database and notification URL
+
+Apply `supabase/migrations/0028_midtrans_payment_support.sql` to the linked Supabase project before deploying the checkout. In the Midtrans Sandbox dashboard, set the Payment Notification URL to:
+
+`https://<your-domain>/api/webhooks/midtrans`
+
+The webhook validates Midtrans's SHA-512 signature and processes notifications idempotently. If processing fails, it queues a retry and returns an error so Midtrans can retry the notification. Never use a browser return URL as proof of payment.
+
+## Test locally first
+
+1. Use a development or staging Supabase database, not the production database. Apply the migration above to that database.
+2. Put the Sandbox Server Key in local `.env.local`, set `MIDTRANS_ENVIRONMENT=sandbox`, and set `NEXT_PUBLIC_APP_URL=http://localhost:3000`.
+3. Start the app with `npm run dev` and open `http://localhost:3000`.
+4. Midtrans cannot send notifications directly to `localhost`. Start a temporary HTTPS tunnel to port 3000 (for example, `ngrok http 3000`) and set the Sandbox Payment Notification URL to `<tunnel-url>/api/webhooks/midtrans`.
+
+Use the Sandbox credentials and Sandbox dashboard for this test. The tunnel only exposes the local app temporarily; it does not deploy the site to your main domain. If the tunnel URL changes, update the Sandbox notification URL.
+
+## Main-domain maintenance rollout
+
+To show the maintenance page on the production homepage without opening the workspace to regular users, set `MAINTENANCE_MODE=true` in Vercel's Production Environment Variables and redeploy. Only active app admins can enter the workspace from the small **Akses tim** link; they must also have a workspace membership to use billing. Public media kits and Deal Rooms are temporarily unavailable. Keep `MIDTRANS_ENVIRONMENT=sandbox` and use the Sandbox Server Key while testing. Set `MAINTENANCE_MODE=false` and redeploy when the site is ready to reopen.
+
+Sandbox notifications update payment, invoice, and subscription records in the Supabase database configured for that deployment. For main-domain testing, point the deployment at a staging Supabase project (with the team admin account and migration available) or use a dedicated test organization; do not run Sandbox checkout against customer production data.
+
+## Important behavior
+
+Each checkout is a one-time charge for one month. It does not automatically renew. Subscription activation and invoices happen only after a valid successful notification; pending transactions do not grant paid access.

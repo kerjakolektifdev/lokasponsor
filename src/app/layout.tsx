@@ -33,6 +33,10 @@ export const metadata: Metadata = {
     description: 'Sponsor lokal, deal nyata.',
     images: ['/og/lokasponsor.svg'],
   },
+  robots:
+    process.env.MAINTENANCE_MODE === 'true'
+      ? { index: false, follow: false }
+      : undefined,
 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

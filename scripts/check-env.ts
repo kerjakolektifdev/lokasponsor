@@ -12,6 +12,7 @@ const optionalString = (schema: z.ZodType<string> = z.string()) =>
 
 const schema = z.object({
   NEXT_PUBLIC_APP_URL: optionalString(z.string().url()),
+  MAINTENANCE_MODE: optionalString(z.enum(['true', 'false'])),
   NEXT_PUBLIC_SUPABASE_URL: optionalString(z.string().url()),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optionalString(),
   SUPABASE_SECRET_KEY: optionalString(),
@@ -21,6 +22,8 @@ const schema = z.object({
   SCALEV_API_KEY: optionalString(),
   SCALEV_CHECKOUT_URL_PRO: optionalString(z.string().url()),
   SCALEV_CHECKOUT_URL_BUSINESS: optionalString(z.string().url()),
+  MIDTRANS_SERVER_KEY: optionalString(),
+  MIDTRANS_ENVIRONMENT: optionalString(z.enum(['sandbox', 'production'])),
   UPSTASH_REDIS_REST_URL: optionalString(z.string().url()),
   UPSTASH_REDIS_REST_TOKEN: optionalString(),
   RESEND_API_KEY: optionalString(),
@@ -90,6 +93,9 @@ if (production) {
   }
   if (!env.SCALEV_WEBHOOK_SECRET || !env.SCALEV_API_KEY) {
     warnings.push('Scalev credentials missing: checkout and payment processing must remain disabled.');
+  }
+  if (!env.MIDTRANS_SERVER_KEY) {
+    warnings.push('Midtrans server key missing: Midtrans checkout and payment processing must remain disabled.');
   }
   if (!env.RESEND_API_KEY) {
     warnings.push('Resend credentials missing: transactional email must remain disabled.');
