@@ -32,7 +32,7 @@ Use the Sandbox credentials and Sandbox dashboard for this test. The tunnel only
 
 ## Main-domain maintenance rollout
 
-To show the maintenance page on the production homepage without opening the workspace to regular users, set `MAINTENANCE_MODE=true` in Vercel's Production Environment Variables and redeploy. Only active app admins can enter the workspace from the small **Akses tim** link; they must also have a workspace membership to use billing. Public media kits and Deal Rooms are temporarily unavailable. Keep `MIDTRANS_ENVIRONMENT=sandbox` and use the Sandbox Server Key while testing. Set `MAINTENANCE_MODE=false` and redeploy when the site is ready to reopen.
+Production defaults to maintenance when `MAINTENANCE_MODE` is unset; local development remains open by default. To explicitly control the mode, set `MAINTENANCE_MODE=true` or `false` in Vercel's Production Environment Variables and redeploy. Only active app admins can enter the workspace from the small **Akses tim** link; they must also have a workspace membership to use billing. Public media kits and Deal Rooms are temporarily unavailable. Keep `MIDTRANS_ENVIRONMENT=sandbox` and use the Sandbox Server Key while testing.
 
 Sandbox notifications update payment, invoice, and subscription records in the Supabase database configured for that deployment. For main-domain testing, point the deployment at a staging Supabase project (with the team admin account and migration available) or use a dedicated test organization; do not run Sandbox checkout against customer production data.
 

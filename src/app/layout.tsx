@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { isMaintenanceMode } from '@/lib/maintenance-mode';
 import './globals.css';
 import './responsive.css';
 
@@ -33,10 +34,7 @@ export const metadata: Metadata = {
     description: 'Sponsor lokal, deal nyata.',
     images: ['/og/lokasponsor.svg'],
   },
-  robots:
-    process.env.MAINTENANCE_MODE === 'true'
-      ? { index: false, follow: false }
-      : undefined,
+  robots: isMaintenanceMode() ? { index: false, follow: false } : undefined,
 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

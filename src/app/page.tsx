@@ -1,7 +1,8 @@
 import { LandingPage } from '@/components/marketing/LandingPage';
 import { MaintenancePage } from '@/components/marketing/MaintenancePage';
+import { isMaintenanceMode } from '@/lib/maintenance-mode';
 
 export default function Home() {
-  if (process.env.MAINTENANCE_MODE === 'true') return <MaintenancePage />;
+  if (isMaintenanceMode()) return <MaintenancePage />;
   return <LandingPage />;
 }

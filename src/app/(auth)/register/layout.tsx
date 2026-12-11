@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
+import { isMaintenanceMode } from '@/lib/maintenance-mode';
 
 export default function RegisterLayout({ children }: { children: ReactNode }) {
-  if (process.env.MAINTENANCE_MODE === 'true') redirect('/maintenance');
+  if (isMaintenanceMode()) redirect('/maintenance');
   return children;
 }
