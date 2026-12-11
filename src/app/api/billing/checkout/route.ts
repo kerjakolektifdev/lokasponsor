@@ -12,7 +12,19 @@ const schema = z.object({ planCode: z.enum(['pro', 'business']) });
 type SnapResponse = {
   token?: unknown;
   redirect_url?: unknown;
+  status_code?: unknown;
+  status_message?: unknown;
+  error_messages?: unknown;
 };
+
+function sanitizeProviderText(value: unknown, redactedValues: string[]): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  let sanitized = value;
+  for (const redactedValue of redactedValues) {
+    if (redactedValue) sanitized = sanitized.split(redactedValue).join('[redacted]');
+  }
+  return sanitized.replace(/[\r\n\t]/g, ' ').slice(0, 240);
+}
 
 function isMidtransRedirectUrl(value: string, environment: string): boolean {
   try {
@@ -139,12 +151,25 @@ export async function POST(request: NextRequest) {
     responseBody && typeof responseBody === 'object' && !Array.isArray(responseBody)
       ? (responseBody as SnapResponse)
       : {};
-  if (
-    !response.ok ||
-    typeof result.token !== 'string' ||
-    typeof result.redirect_url !== 'string' ||
-    !isMidtransRedirectUrl(result.redirect_url, environment)
-  ) {
+  const hasToken = typeof result.token === 'string';
+  const redirectUrlAccepted =
+    typeof result.redirect_url === 'string' && isMidtransRedirectUrl(result.redirect_url, environment);
+  if (!response.ok || !hasToken || !redirectUrlAccepted) {
+    const redactedValues = [serverKey, ctx.user.email, orderId].filter((value): value is string => Boolean(value));
+    const providerErrors = Array.isArray(result.error_messages)
+      ? result.error_messages
+          .slice(0, 3)
+          .map((message) => sanitizeProviderText(message, redactedValues))
+          .filter((message): message is string => Boolean(message))
+      : [];
+    console.error('Midtrans Snap checkout failed.', {
+      httpStatus: response.status,
+      providerStatusCode: sanitizeProviderText(result.status_code, redactedValues),
+      providerStatusMessage: sanitizeProviderText(result.status_message, redactedValues),
+      providerErrors,
+      tokenReceived: hasToken,
+      redirectUrlAccepted,
+    });
     const { error: updateError } = await admin.from('payments').update({ status: 'failed' }).eq('id', payment.id);
     if (updateError) {
       return NextResponse.json({ error: { code: 'PAYMENT_RECORD_UPDATE_FAILED' } }, { status: 503 });
