@@ -53,6 +53,18 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-5XKMT3LL');`,
           }}
         />
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-QVZJLKETMP"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-QVZJLKETMP');
+          `}
+        </Script>
       </head>
       <body>
         <noscript>
