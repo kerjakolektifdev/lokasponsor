@@ -25,69 +25,68 @@ export function buildInquiryEmail(data: {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Inquiry baru - LokaSponsor</title>
   </head>
-  <body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#17233c;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;">
+  <body style="margin:0;padding:0;background:#eef2ff;font-family:Arial,Helvetica,sans-serif;color:#17233c;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2ff;">
       <tr>
-        <td align="center" style="padding:32px 16px;">
+        <td align="center" style="padding:28px 12px;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;">
             <tr>
-              <td style="padding:0 0 20px 0;">
+              <td style="background:#fbfcff;border:1px solid #dde5ff;border-radius:20px;overflow:hidden;">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                   <tr>
-                    <td>
-                      <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#1d4ed8;">
-                        Lokasponsor
-                      </div>
-                    </td>
-                    <td align="right" style="font-size:12px;color:#64748b;">Landing page inquiry</td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-            <tr>
-              <td style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                  <tr>
-                    <td style="height:6px;background:#2563eb;font-size:0;line-height:0;">&nbsp;</td>
-                  </tr>
-                  <tr>
-                    <td style="padding:32px;">
-                      <div style="display:inline-block;padding:6px 10px;background:#eff6ff;border-radius:999px;font-size:12px;font-weight:700;color:#1d4ed8;">
-                        INQUIRY BARU
-                      </div>
-                      <h1 style="margin:18px 0 8px;font-size:24px;line-height:32px;color:#17233c;">
-                        Ada permintaan partnership baru
-                      </h1>
-                      <p style="margin:0 0 24px;font-size:14px;line-height:22px;color:#64748b;">
-                        Seseorang mengisi form di landing page LokaSponsor.
-                      </p>
-                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+                    <td style="height:96px;background:#dbeafe;overflow:hidden;position:relative;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                         <tr>
-                          <td width="140" style="padding:12px 0;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b;">Nama</td>
-                          <td style="padding:12px 0;border-top:1px solid #e2e8f0;font-size:14px;font-weight:700;color:#17233c;">${name}</td>
+                          <td style="padding:26px 28px 20px;">
+                            <div style="font-size:20px;font-weight:900;letter-spacing:-0.8px;color:#17233c;">
+                              lokasponsor<span style="color:#2563eb;">.</span>
+                            </div>
+                          </td>
+                          <td align="right" style="padding:26px 28px 20px;font-size:11px;font-weight:700;letter-spacing:1.2px;color:#64748b;">
+                            NEW INQUIRY
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:30px 28px 34px;">
+                      <div style="margin:0 0 10px;font-size:11px;font-weight:800;letter-spacing:1.6px;color:#2563eb;">
+                        ADA YANG MENCOBA TERHUBUNG
+                      </div>
+                      <h1 style="margin:0 0 12px;font-size:34px;line-height:38px;letter-spacing:-1.7px;color:#17233c;">
+                        Permintaan<br>partnership baru.
+                      </h1>
+                      <p style="margin:0 0 26px;font-size:14px;line-height:22px;color:#64748b;">
+                        Detailnya langsung masuk dari landing page. Balas sebelum momentum hilang.
+                      </p>
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#ffffff;">
+                        <tr>
+                          <td width="132" style="padding:14px 16px;border-bottom:1px solid #edf2f7;font-size:12px;color:#7b8798;">Nama</td>
+                          <td style="padding:14px 16px;border-bottom:1px solid #edf2f7;font-size:14px;font-weight:800;color:#17233c;">${name}</td>
                         </tr>
                         <tr>
-                          <td width="140" style="padding:12px 0;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b;">Email</td>
-                          <td style="padding:12px 0;border-top:1px solid #e2e8f0;font-size:14px;">
+                          <td width="132" style="padding:14px 16px;border-bottom:1px solid #edf2f7;font-size:12px;color:#7b8798;">Email</td>
+                          <td style="padding:14px 16px;border-bottom:1px solid #edf2f7;font-size:14px;">
                             <a href="mailto:${email}" style="color:#2563eb;text-decoration:none;">${email}</a>
                           </td>
                         </tr>
                         <tr>
-                          <td width="140" style="padding:12px 0;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b;">Kategori event</td>
-                          <td style="padding:12px 0;border-top:1px solid #e2e8f0;font-size:14px;font-weight:700;color:#17233c;">${category}</td>
+                          <td width="132" style="padding:14px 16px;font-size:12px;color:#7b8798;">Event</td>
+                          <td style="padding:14px 16px;font-size:14px;font-weight:800;color:#17233c;">${category}</td>
                         </tr>
                       </table>
-                      <div style="margin-top:20px;padding:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
-                        <div style="margin-bottom:8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#64748b;">
-                          Pesan
+                      <div style="margin-top:16px;padding:20px 20px 22px;background:#17233c;border-radius:14px;">
+                        <div style="margin-bottom:10px;font-size:10px;font-weight:800;letter-spacing:1.5px;color:#93c5fd;">
+                          PESAN
                         </div>
-                        <div style="font-size:14px;line-height:23px;color:#334155;">${message}</div>
+                        <div style="font-size:15px;line-height:24px;color:#f8fafc;">${message}</div>
                       </div>
-                      <table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:24px;">
+                      <table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:22px;">
                         <tr>
-                          <td style="border-radius:8px;background:#2563eb;">
-                            <a href="mailto:${email}" style="display:inline-block;padding:12px 18px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">
-                              Balas inquiry
+                          <td style="border-radius:999px;background:#2563eb;">
+                            <a href="mailto:${email}" style="display:inline-block;padding:13px 22px;font-size:13px;font-weight:800;color:#ffffff;text-decoration:none;">
+                              Balas sekarang →
                             </a>
                           </td>
                         </tr>
@@ -98,9 +97,8 @@ export function buildInquiryEmail(data: {
               </td>
             </tr>
             <tr>
-              <td align="center" style="padding:20px 12px;font-size:12px;line-height:18px;color:#94a3b8;">
-                Pesan otomatis dari Lokasponsor<br>
-                Sponsor lokal, deal nyata.
+              <td align="center" style="padding:18px 12px 4px;font-size:11px;line-height:18px;color:#8791a5;">
+                Lokasponsor · sponsor lokal, deal nyata
               </td>
             </tr>
           </table>
