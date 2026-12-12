@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { consumeRateLimit } from '@/lib/security/rate-limit';
+import { buildInquiryEmail } from '@/lib/email/inquiry-template';
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest) {
         reply_to: email,
         subject,
         text,
+        html: buildInquiryEmail({ name, email, category, message }),
       }),
       cache: 'no-store',
     });
