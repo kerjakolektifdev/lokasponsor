@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { isMaintenanceMode } from '@/lib/maintenance-mode';
 import './globals.css';
 import './responsive.css';
+import './seo.css';
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 

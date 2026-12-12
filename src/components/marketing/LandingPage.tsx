@@ -222,17 +222,17 @@ const footerLinks: { heading: string; links: [string, string][] }[] = [
   {
     heading: 'Explore',
     links: [
-      ['Categories', '#categories'],
-      ['Resources', '#resources'],
-      ['FAQ', '#faq'],
+      ['Cara membuat proposal', '/cara-membuat-proposal-sponsorship'],
+      ['Template proposal', '/template-proposal-sponsorship'],
+      ['Cari brand sponsor', '/cara-mencari-brand-sponsor'],
     ],
   },
   {
     heading: 'Company',
     links: [
-      ['Contact', '#contact'],
-      ['About LokaSponsor', '#home'],
-      ['Get a demo', '#contact'],
+      ['Tentang LokaSponsor', '/tentang-lokasponsor'],
+      ['FAQ', '/faq'],
+      ['Media kit sponsorship', '/media-kit-sponsorship'],
     ],
   },
 ];
