@@ -16,6 +16,11 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
  const kpis=Array.isArray(sections.kpi)?sections.kpi as {metric:string;measurement:string}[]:[];if(kpis.length){children.push(heading('Indikator Keberhasilan'));for(const item of kpis)children.push(paragraph(item.metric,item.measurement))}
  children.push(heading('Estimasi ROI'),paragraph('',sections.roi),heading('Penutup'),paragraph('',sections.closing),new Paragraph({children:[new TextRun({text:'Dokumen ini merupakan draft untuk ditinjau.',italics:true,color:theme.muted,font:theme.font})],spacing:{before:500}}));
  const doc=new Document({styles:{default:{document:{run:{font:theme.font,size:21,color:theme.secondary}}}},sections:[{properties:{page:{margin:{top:1417,bottom:1247,left:1247,right:1134}}},footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:'Dibuat dengan LokaSponsor',color:theme.muted,size:18,font:theme.font})]})]})},children}]});
- const buffer=await Packer.toBuffer(doc);await writeAuditLog({organizationId:ctx.organizationId,actorId:ctx.user.id,action:'proposal.exported',entityType:'proposal',entityId:id,meta:{format:'docx',theme:theme.name}});
+ const buffer=await Packer.toBuffer(doc);
+ try {
+  await writeAuditLog({organizationId:ctx.organizationId,actorId:ctx.user.id,action:'proposal.exported',entityType:'proposal',entityId:id,meta:{format:'docx',theme:theme.name}});
+ } catch {
+  console.error('Proposal export audit log unavailable.', {proposalId:id,format:'docx'});
+ }
  return new NextResponse(new Uint8Array(buffer),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':`attachment; filename="lokasponsor-proposal-${id}.docx"`,'Cache-Control':'private, no-store'}})
 }

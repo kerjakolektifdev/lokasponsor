@@ -20,6 +20,11 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
  if(packageRows.length){children.push(h(View,{key:'packages'},h(Text,{style:styles.heading},'Paket Sponsorship'),h(View,{style:styles.table},...packageRows.map(r=>h(View,{key:r.tier,style:styles.row},h(Text,{style:styles.cell},r.tier),h(Text,{style:styles.cell},`Rp ${Number(r.price).toLocaleString('id-ID')}`),h(Text,{style:styles.cell},r.benefits.join('; ')))))))}
  children.push(paragraph('Timeline',Array.isArray(sections.timeline)?(sections.timeline as {phase:string;activity:string}[]).map(v=>`${v.phase}: ${v.activity}`).join('\n'):'',styles),paragraph('Indikator Keberhasilan',Array.isArray(sections.kpi)?(sections.kpi as {metric:string;measurement:string}[]).map(v=>`${v.metric}: ${v.measurement}`).join('\n'):'',styles),paragraph('Estimasi ROI',sections.roi,styles),paragraph('Penutup',sections.closing,styles));
  const element=h(Document,{title:data.title,author:'LokaSponsor'},h(Page,{size:'A4',style:styles.page,wrap:true},...children,h(Text,{style:styles.footer,fixed:true},'Dibuat dengan LokaSponsor · Draft untuk ditinjau')));
- const buffer=await renderToBuffer(element);await writeAuditLog({organizationId:ctx.organizationId,actorId:ctx.user.id,action:'proposal.exported',entityType:'proposal',entityId:id,meta:{format:'pdf',theme:theme.name}});
+ const buffer=await renderToBuffer(element);
+ try {
+  await writeAuditLog({organizationId:ctx.organizationId,actorId:ctx.user.id,action:'proposal.exported',entityType:'proposal',entityId:id,meta:{format:'pdf',theme:theme.name}});
+ } catch {
+  console.error('Proposal export audit log unavailable.', {proposalId:id,format:'pdf'});
+ }
  return new NextResponse(new Uint8Array(buffer),{headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="lokasponsor-proposal-${id}.pdf"`,'Cache-Control':'private, no-store'}})
 }
