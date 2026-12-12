@@ -23,18 +23,25 @@ export async function POST(request: NextRequest) {
   } | null;
   const name = typeof body?.name === 'string' ? body.name.trim() : '';
   const email = typeof body?.email === 'string' ? body.email.trim() : '';
-  const category = typeof body?.category === 'string' ? body.category.trim() : '';
+  const category = typeof body?.category === 'string' && body.category.trim()
+    ? body.category.trim().slice(0, 100)
+    : 'Other';
   const message = typeof body?.message === 'string' ? body.message.trim() : '';
   const website = typeof body?.website === 'string' ? body.website.trim() : '';
 
   if (
-    name.length < 2 || name.length > 100 ||
+    name.length < 1 || name.length > 200 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
-    !category || category.length > 100 ||
-    message.length < 10 || message.length > 5000
+    message.length < 1 || message.length > 5000
   ) {
     return NextResponse.json(
-      { error: { code: 'VALIDATION_ERROR', message: 'Periksa kembali data inquiry.' } },
+      {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Periksa kembali nama, email, dan pesan inquiry.',
+          details: { nameLength: name.length, emailLength: email.length, messageLength: message.length },
+        },
+      },
       { status: 400 },
     );
   }

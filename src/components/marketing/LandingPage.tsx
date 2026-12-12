@@ -305,8 +305,12 @@ export function LandingPage() {
       }
       event.currentTarget.reset();
       setToast('Inquiry berhasil dikirim. Tim kami akan menghubungi kamu.');
-    } catch {
-      setToast('Inquiry belum dapat dikirim. Coba lagi beberapa saat.');
+    } catch (error) {
+      setToast(
+        error instanceof Error
+          ? `Inquiry gagal dikirim: ${error.message}`
+          : 'Inquiry belum dapat dikirim.',
+      );
     } finally {
       setSubmitting(false);
     }
