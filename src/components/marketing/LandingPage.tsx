@@ -285,7 +285,8 @@ export function LandingPage() {
   async function submitInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
-    const values = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const values = new FormData(form);
     setSubmitting(true);
     try {
       const response = await fetch('/api/public/inquiries', {
@@ -299,11 +300,11 @@ export function LandingPage() {
           website: String(values.get('website') ?? ''),
         }),
       });
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(result.error?.message ?? 'Inquiry belum dapat dikirim.');
+        throw new Error(result?.error?.message ?? 'Inquiry belum dapat dikirim.');
       }
-      event.currentTarget.reset();
+      form.reset();
       setToast('Inquiry berhasil dikirim. Tim kami akan menghubungi kamu.');
     } catch (error) {
       setToast(
