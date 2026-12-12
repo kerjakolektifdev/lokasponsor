@@ -1,15 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 import { consumeRateLimit } from '@/lib/security/rate-limit';
-
-const inquirySchema = z.object({
-  name: z.string().trim().min(2).max(100),
-  email: z.string().trim().email().max(254),
-  category: z.string().trim().min(1).max(100),
-  message: z.string().trim().min(10).max(5000),
-  website: z.string().trim().max(200).optional(),
-});
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
@@ -23,14 +14,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: { code: 'ORIGIN_INVALID' } }, { status: 403 });
   }
 
-  const parsed = inquirySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
+  const body = await request.json().catch(() => null) as {
+    name?: unknown;
+    email?: unknown;
+    category?: unknown;
+    message?: unknown;
+    website?: unknown;
+  } | null;
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  const email = typeof body?.email === 'string' ? body.email.trim() : '';
+  const category = typeof body?.category === 'string' ? body.category.trim() : '';
+  const message = typeof body?.message === 'string' ? body.message.trim() : '';
+  const website = typeof body?.website === 'string' ? body.website.trim() : '';
+
+  if (
+    name.length < 2 || name.length > 100 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+    !category || category.length > 100 ||
+    message.length < 10 || message.length > 5000
+  ) {
     return NextResponse.json(
       { error: { code: 'VALIDATION_ERROR', message: 'Periksa kembali data inquiry.' } },
       { status: 400 },
     );
   }
-  if (parsed.data.website) {
+  if (website) {
     return NextResponse.json({ data: { delivered: true }, error: null });
   }
 
@@ -58,16 +66,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: { code: 'EMAIL_NOT_CONFIGURED' } }, { status: 503 });
   }
 
-  const subject = `Inquiry landing page: ${parsed.data.category}`;
+  const subject = `Inquiry landing page: ${category}`;
   const text = [
     'Inquiry baru dari landing page LokaSponsor',
     '',
-    `Nama: ${parsed.data.name}`,
-    `Email: ${parsed.data.email}`,
-    `Kategori event: ${parsed.data.category}`,
+    `Nama: ${name}`,
+    `Email: ${email}`,
+    `Kategori event: ${category}`,
     '',
     'Pesan:',
-    parsed.data.message,
+    message,
   ].join('\n');
 
   let response: Response;
@@ -81,7 +89,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         from,
         to,
-        reply_to: parsed.data.email,
+        reply_to: email,
         subject,
         text,
       }),
