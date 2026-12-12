@@ -45,6 +45,13 @@ export async function GET(request: NextRequest) {
       .from('memberships')
       .select('user_id,role,organizations(name,plan_cache)')
       .in('user_id', ids);
+    const { data: adminAccounts, error: adminAccountsError } = ids.length
+      ? await admin.from('admin_users').select('user_id,admin_role,is_active').in('user_id', ids)
+      : { data: [], error: null };
+    if (adminAccountsError) throw adminAccountsError;
+    const adminRoleByUser = new Map(
+      (adminAccounts ?? []).filter((row) => row.is_active).map((row) => [row.user_id, row.admin_role]),
+    );
 
     const organizationByUser = new Map<string, MemberRow>();
     for (const membership of (memberships ?? []) as unknown as MemberRow[]) {
@@ -61,6 +68,7 @@ export async function GET(request: NextRequest) {
           user_id: profile.user_id,
           full_name: profile.full_name,
           platform_role: profile.platform_role,
+          admin_role: adminRoleByUser.get(profile.user_id) ?? null,
           email: maskEmail(userMap.get(profile.user_id)),
           status: profile.status,
           last_seen_at: profile.last_seen_at,
