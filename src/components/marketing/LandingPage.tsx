@@ -243,6 +243,7 @@ export function LandingPage() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [toast, setToast] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setHydrated(true);
@@ -283,20 +284,31 @@ export function LandingPage() {
 
   async function submitInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     const values = new FormData(event.currentTarget);
-    const summary = [
-      'LokaSponsor inquiry',
-      `Name: ${String(values.get('name') ?? '')}`,
-      `Email: ${String(values.get('email') ?? '')}`,
-      `Category: ${String(values.get('category') ?? '')}`,
-      `Message: ${String(values.get('message') ?? '')}`,
-    ].join('\n');
-
+    setSubmitting(true);
     try {
-      await navigator.clipboard.writeText(summary);
-      setToast('Ringkasan inquiry disalin. Form demo ini belum mengirim data ke server.');
+      const response = await fetch('/api/public/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: String(values.get('name') ?? ''),
+          email: String(values.get('email') ?? ''),
+          category: String(values.get('category') ?? ''),
+          message: String(values.get('message') ?? ''),
+          website: String(values.get('website') ?? ''),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error?.message ?? 'Inquiry belum dapat dikirim.');
+      }
+      event.currentTarget.reset();
+      setToast('Inquiry berhasil dikirim. Tim kami akan menghubungi kamu.');
     } catch {
-      setToast('Form demo ini belum mengirim data ke server.');
+      setToast('Inquiry belum dapat dikirim. Coba lagi beberapa saat.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -755,6 +767,14 @@ export function LandingPage() {
             className={`${styles.contactForm} ${styles.reveal}`}
             onSubmit={(event) => void submitInquiry(event)}
           >
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              style={{ position: 'absolute', left: '-10000px' }}
+            />
             <div className={styles.field}>
               <label htmlFor="inquiry-name">Full name</label>
               <input
@@ -796,12 +816,11 @@ export function LandingPage() {
                 placeholder="Event name, date, audience, and what kind of support you need..."
               />
             </div>
-            <button className={styles.button} type="submit">
-              <Send size={15} /> Send inquiry
+            <button className={styles.button} type="submit" disabled={submitting}>
+              <Send size={15} /> {submitting ? 'Mengirim...' : 'Send inquiry'}
             </button>
             <p className={styles.formNote}>
-              Form demo: data tidak dikirim ke server. Setelah submit, ringkasan inquiry disalin
-              jika clipboard tersedia.
+              Dengan mengirim form ini, kamu setuju data inquiry diproses untuk tindak lanjut.
             </p>
           </form>
         </div>
