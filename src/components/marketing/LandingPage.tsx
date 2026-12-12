@@ -239,15 +239,12 @@ const footerLinks: { heading: string; links: [string, string][] }[] = [
 
 export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
   const [activeCategory, setActiveCategory] = useState('all');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [toast, setToast] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    setHydrated(true);
-
     const pageClass = styles.page;
     const revealClass = styles.reveal;
     const visibleClass = styles.visible;
@@ -332,6 +329,7 @@ export function LandingPage() {
               alt="LokaSponsor"
               className={styles.logoImage}
               priority
+              sizes="184px"
             />
           </a>
           <nav
@@ -365,7 +363,6 @@ export function LandingPage() {
             <button
               className={styles.menuButton}
               type="button"
-              disabled={!hydrated}
               aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
               aria-controls="landing-nav"
               aria-expanded={menuOpen}
@@ -855,6 +852,7 @@ export function LandingPage() {
                   height={402}
                   alt="LokaSponsor"
                   className={styles.logoImage}
+                  sizes="184px"
                 />
               </a>
               <p>
