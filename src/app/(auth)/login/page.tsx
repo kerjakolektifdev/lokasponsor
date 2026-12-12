@@ -15,9 +15,8 @@ function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [navigating, setNavigating] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('Memeriksa akun…');
-  const [mfaRequired, setMfaRequired] = useState(false);
-  const [mfaFactorId, setMfaFactorId] = useState('');
-  const [mfaCode, setMfaCode] = useState('');
+  const [otpRequired, setOtpRequired] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -32,7 +31,7 @@ function LoginForm() {
         body: JSON.stringify({ email: email.trim(), password }),
       });
       const result = (await response.json()) as {
-        data?: { userId: string };
+        data?: { userId: string; otpRequired?: boolean };
         error?: { code?: string; message?: string };
       };
       if (!response.ok) {
@@ -65,18 +64,16 @@ function LoginForm() {
         }
         return;
       }
-      const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if(assuranceError)throw assuranceError;
-      if(assurance.nextLevel==='aal2'&&assurance.currentLevel!=='aal2'){
-        const {data:factors,error:factorsError}=await supabase.auth.mfa.listFactors();
-        if(factorsError)throw factorsError;
-        const factor=factors.all.find(item=>item.factor_type==='totp'&&item.status==='verified');
-        if(factor){
-          setMfaFactorId(factor.id);
-          setMfaRequired(true);
-          setMessage('Masukkan kode dari aplikasi authenticator untuk melanjutkan.');
-          return;
-        }
+      if (result.data?.otpRequired) {
+        setOtpRequired(true);
+        setLoadingMessage('Mengirim kode OTP ke email…');
+        setBusy(true);
+        const otpResponse = await fetch('/api/auth/otp/send', { method: 'POST' });
+        const otpResult = await otpResponse.json().catch(() => null);
+        if (!otpResponse.ok) throw new Error(otpResult?.error?.message ?? 'Kode OTP belum dapat dikirim.');
+        setMessage('Masukkan kode 6 digit yang dikirim ke email kamu.');
+        setBusy(false);
+        return;
       }
       const next = getSafeRedirectPath(params.get('next'));
       setNavigating(true);
@@ -106,18 +103,35 @@ function LoginForm() {
       setBusy(false);
     }
   }
-  async function verifyMfa(event: FormEvent<HTMLFormElement>) {
+  async function resendOtp() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const response = await fetch('/api/auth/otp/send', { method: 'POST' });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error?.message ?? 'Kode OTP belum dapat dikirim.');
+      setMessage('Kode OTP baru telah dikirim ke email kamu.');
+      setOtpCode('');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Kode OTP belum dapat dikirim.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function verifyOtp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setNavigating(false);
     setLoadingMessage('Memverifikasi kode keamanan…');
     setMessage('');
     try {
-      const supabase=createClient();
-      const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId:mfaFactorId});
-      if(challengeError)throw challengeError;
-      const {error}=await supabase.auth.mfa.verify({factorId:mfaFactorId,challengeId:challenge.id,code:mfaCode});
-      if(error)throw error;
+      const response = await fetch('/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: otpCode }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error?.message ?? 'Kode OTP tidak valid.');
       const next = getSafeRedirectPath(params.get('next'));
       setNavigating(true);
       setLoadingMessage('Verifikasi berhasil. Menyiapkan workspace…');
@@ -136,8 +150,8 @@ function LoginForm() {
       ? 'Tautan verifikasi atau pemulihan tidak valid atau kedaluwarsa.'
       : callbackError === 'auth'
         ? 'Sesi keamanan belum dapat diverifikasi. Silakan coba kembali.'
-        : callbackError === 'mfa'
-        ? 'Verifikasi dua faktor diperlukan sebelum melanjutkan.'
+        : callbackError === 'otp'
+        ? 'Kode OTP diperlukan sebelum melanjutkan.'
         : callbackError === 'account'
         ? 'Status akun belum dapat diverifikasi. Silakan coba kembali atau hubungi administrator.'
         : ''
@@ -156,31 +170,40 @@ function LoginForm() {
           <Link href="/" className="sub">
             ← Kembali ke beranda
           </Link>
-          {mfaRequired ? (
+          {otpRequired ? (
             <>
-              <h1>Verifikasi autentikasi dua faktor</h1>
-              <p className="sub">Masukkan kode 6 digit dari aplikasi authenticator.</p>
-              <form onSubmit={verifyMfa}>
+              <h1>Verifikasi kode email</h1>
+              <p className="sub">Masukkan kode 6 digit yang dikirim ke email akun kamu.</p>
+              <form onSubmit={verifyOtp}>
                 <div className="formfield">
-                  <label htmlFor="mfa-code">Kode authenticator</label>
+                  <label htmlFor="otp-code">Kode OTP</label>
                   <input
-                    id="mfa-code"
+                    id="otp-code"
                     className="input"
                     inputMode="numeric"
                     pattern="[0-9]{6}"
                     maxLength={6}
                     required
-                    value={mfaCode}
-                    onChange={(event) => setMfaCode(event.target.value)}
+                    value={otpCode}
+                    onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="123456"
                   />
                 </div>
                 <button
                   className="btn"
                   style={{ width: '100%', marginTop: 10 }}
-                  disabled={busy || mfaCode.length !== 6}
+                  disabled={busy || otpCode.length !== 6}
                 >
                   {busy ? 'Memverifikasi…' : 'Verifikasi & masuk'}
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  style={{ width: '100%', marginTop: 10 }}
+                  disabled={busy}
+                  onClick={() => void resendOtp()}
+                >
+                  Kirim ulang kode
                 </button>
               </form>
             </>

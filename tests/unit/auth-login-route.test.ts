@@ -6,12 +6,14 @@ const {
   getLoginFingerprintsMock,
   recordFailedLoginMock,
   recordSuccessfulLoginMock,
+  createAdminClientMock,
 } = vi.hoisted(() => ({
   consumeRateLimitMock: vi.fn(),
   createClientMock: vi.fn(),
   getLoginFingerprintsMock: vi.fn(),
   recordFailedLoginMock: vi.fn(),
   recordSuccessfulLoginMock: vi.fn(),
+  createAdminClientMock: vi.fn(),
 }));
 
 vi.mock('@/lib/security/login-events', () => ({
@@ -21,6 +23,7 @@ vi.mock('@/lib/security/login-events', () => ({
 }));
 vi.mock('@/lib/security/rate-limit', () => ({ consumeRateLimit: consumeRateLimitMock }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: createClientMock }));
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: createAdminClientMock }));
 
 import { NextRequest } from 'next/server';
 import { POST } from '@/app/api/auth/login/route';
@@ -36,26 +39,50 @@ function createRequest() {
   });
 }
 
-function configureClient(
-  assurance: { currentLevel: string; nextLevel: string } | null,
-  assuranceError: Error | null = null,
-) {
+function configureClient(planCode: 'free' | 'pro' = 'free', isAdmin = false) {
   const supabase = {
     auth: {
       signInWithPassword: vi.fn().mockResolvedValue({
         data: { user: { id: 'user-1' } },
         error: null,
       }),
-      mfa: {
-        getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({
-          data: assurance,
-          error: assuranceError,
-        }),
-      },
       signOut: vi.fn().mockResolvedValue({ error: null }),
     },
   };
   createClientMock.mockResolvedValue(supabase);
+  createAdminClientMock.mockReturnValue({
+    from(table: string) {
+      if (table === 'admin_users') {
+        return {
+          select: () => ({
+            eq: () => ({ maybeSingle: async () => ({ data: isAdmin ? { is_active: true } : null, error: null }) }),
+          }),
+        };
+      }
+      if (table === 'memberships') {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => ({
+                limit: () => ({ maybeSingle: async () => ({
+                  data: planCode === 'free' ? null : { organization_id: 'org-1', organizations: { plan_cache: planCode } },
+                  error: null,
+                }) }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === 'subscriptions') {
+        return {
+          select: () => ({
+            eq: () => ({ maybeSingle: async () => ({ data: { plan_code: planCode }, error: null }) }),
+          }),
+        };
+      }
+      throw new Error(`Unexpected table ${table}`);
+    },
+  });
   return supabase;
 }
 
@@ -90,23 +117,23 @@ describe('password login route', () => {
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
-  it('marks MFA-pending login as incomplete', async () => {
-    configureClient({ currentLevel: 'aal1', nextLevel: 'aal2' });
+  it('marks paid account login as OTP pending', async () => {
+    configureClient('pro');
 
     const response = await POST(createRequest());
 
     expect(response.status).toBe(202);
     await expect(response.json()).resolves.toMatchObject({
-      data: { userId: 'user-1', mfaRequired: true },
+      data: { userId: 'user-1', otpRequired: true },
     });
   });
 
-  it('signs out when assurance cannot be verified', async () => {
-    const supabase = configureClient(null, new Error('assurance unavailable'));
-
+  it('allows free account login without OTP', async () => {
+    configureClient('free');
     const response = await POST(createRequest());
-
-    expect(response.status).toBe(503);
-    expect(supabase.auth.signOut).toHaveBeenCalledOnce();
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      data: { userId: 'user-1', otpRequired: false },
+    });
   });
 });

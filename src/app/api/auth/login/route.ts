@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getLoginFingerprints, recordFailedLogin, recordSuccessfulLogin } from '@/lib/security/login-events';
 import { consumeRateLimit } from '@/lib/security/rate-limit';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -75,22 +76,77 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: assurance, error: assuranceError } =
-      await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError || !assurance) {
-      await supabase.auth.signOut();
-      return NextResponse.json(
-        { error: { code: 'AUTHENTICATION_VERIFICATION_UNAVAILABLE' } },
-        { status: 503 },
-      );
+    const admin = createAdminClient();
+    const [{ data: adminRecord }, { data: membership }] = await Promise.all([
+      admin.from('admin_users').select('is_active').eq('user_id', data.user.id).maybeSingle(),
+      admin
+        .from('memberships')
+        .select('organization_id, organizations(plan_cache)')
+        .eq('user_id', data.user.id)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    let planCode = 'free';
+    if (membership?.organization_id) {
+      const { data: subscription } = await admin
+        .from('subscriptions')
+        .select('plan_code')
+        .eq('organization_id', membership.organization_id)
+        .maybeSingle();
+      planCode =
+        subscription?.plan_code ??
+        (
+          Array.isArray(
+            (membership as unknown as { organizations?: { plan_cache?: string } | Array<{ plan_cache?: string }> }).organizations,
+          )
+            ? (
+                (membership as unknown as { organizations: Array<{ plan_cache?: string }> }).organizations[0]?.plan_cache
+              )
+            : (
+                (membership as unknown as { organizations?: { plan_cache?: string } }).organizations?.plan_cache
+              )
+        ) ??
+        'free';
     }
-
-    const mfaRequired = assurance.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2';
+    const otpRequired =
+      Boolean(adminRecord?.is_active) ||
+      ['pro', 'business'].includes(String(planCode).toLowerCase());
     await recordSuccessfulLogin(data.user.id, fingerprints);
-    return NextResponse.json(
-      { data: { userId: data.user.id, mfaRequired }, error: null },
-      { status: mfaRequired ? 202 : 200 },
+    const response = NextResponse.json(
+      { data: { userId: data.user.id, otpRequired }, error: null },
+      { status: otpRequired ? 202 : 200 },
     );
+    if (otpRequired) {
+      response.cookies.set({
+        name: 'lokasponsor-otp-required',
+        value: '1',
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+      });
+    } else {
+      response.cookies.set({
+        name: 'lokasponsor-otp-required',
+        value: '',
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        expires: new Date(0),
+      });
+      response.cookies.set({
+        name: 'lokasponsor-otp',
+        value: '',
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        expires: new Date(0),
+      });
+    }
+    return response;
   } catch (error) {
     console.error('Password login request failed.', {
       errorName: error instanceof Error ? error.name : 'UnknownError',

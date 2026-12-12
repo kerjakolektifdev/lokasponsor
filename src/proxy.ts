@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { getSessionHash, verifyOtpCookieValue } from '@/lib/auth/email-otp';
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -26,25 +27,30 @@ export async function proxy(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      const { data: assurance, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      const mfaRequired = !error && assurance?.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2';
-      const assuranceUnavailable = Boolean(error || !assurance);
       const path = request.nextUrl.pathname;
-      const mfaFlow =
+      const otpFlow =
         path === '/login' ||
         path === '/api/auth/login' ||
+        path === '/api/auth/otp/send' ||
+        path === '/api/auth/otp/verify' ||
         path === '/auth/callback';
-
-      if ((mfaRequired || assuranceUnavailable) && !mfaFlow) {
-        const status = mfaRequired ? 403 : 503;
-        const code = mfaRequired ? 'MFA_REQUIRED' : 'AUTHENTICATION_VERIFICATION_UNAVAILABLE';
+      const otpRequired = Boolean(request.cookies.get('lokasponsor-otp-required')?.value);
+      if (otpRequired && !otpFlow) {
+        const session = (await supabase.auth.getSession()).data.session;
+        const sessionHash = session?.access_token ? getSessionHash(session.access_token) : null;
+        const otpVerified = Boolean(sessionHash && verifyOtpCookieValue(
+          request.cookies.get('lokasponsor-otp')?.value,
+          sessionHash,
+          user.id,
+        ));
+        if (!otpVerified) {
         const denied = path.startsWith('/api/')
-          ? NextResponse.json({ error: { code } }, { status })
+          ? NextResponse.json({ error: { code: 'OTP_REQUIRED' } }, { status: 403 })
           : (() => {
               const destination = request.nextUrl.clone();
               destination.pathname = '/login';
               destination.search = '';
-              destination.searchParams.set('error', mfaRequired ? 'mfa' : 'auth');
+              destination.searchParams.set('error', 'otp');
               destination.searchParams.set(
                 'next',
                 `${request.nextUrl.pathname}${request.nextUrl.search}`,
@@ -54,6 +60,7 @@ export async function proxy(request: NextRequest) {
 
         response.cookies.getAll().forEach((cookie) => denied.cookies.set(cookie));
         response = denied;
+        }
       }
     }
   }

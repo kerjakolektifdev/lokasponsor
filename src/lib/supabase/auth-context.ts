@@ -9,10 +9,5 @@ export async function getAuthenticatedContext() {
   } = await supabase.auth.getUser();
   if (userError || !user) return null;
 
-  const { data: assurance, error: assuranceError } =
-    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (assuranceError || !assurance) return null;
-  if (assurance.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2') return null;
-
-  return { supabase, user, assurance };
+  return { supabase, user, assurance: null };
 }
