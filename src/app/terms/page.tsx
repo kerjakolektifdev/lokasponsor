@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Ketentuan Layanan',
+  description: 'Ketentuan penggunaan platform LokaSponsor untuk akun dan workspace sponsorship.',
+  alternates: { canonical: '/terms' },
+};
 
 export default function TermsPage() {
   return (

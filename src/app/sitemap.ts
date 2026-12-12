@@ -1,1 +1,20 @@
-import type {MetadataRoute} from 'next';export default function sitemap():MetadataRoute.Sitemap{const base=process.env.NEXT_PUBLIC_APP_URL??'https://lokasponsor.example';return['/','/pricing','/features','/how-it-works','/templates-gallery','/faq','/about','/contact','/terms','/privacy','/cookies','/refund-policy','/changelog'].map(path=>({url:`${base}${path}`,lastModified:new Date(),changeFrequency:path==='/'?'weekly':'monthly',priority:path==='/'?1:0.6}))}
+import type { MetadataRoute } from 'next';
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
+
+  if (!baseUrl) return [];
+
+  const entries = [
+    { path: '/', changeFrequency: 'weekly' as const, priority: 1 },
+    { path: '/privacy', changeFrequency: 'yearly' as const, priority: 0.3 },
+    { path: '/terms', changeFrequency: 'yearly' as const, priority: 0.3 },
+  ];
+
+  return entries.map(({ path, changeFrequency, priority }) => ({
+    url: new URL(path, baseUrl).toString(),
+    lastModified: new Date(),
+    changeFrequency,
+    priority,
+  }));
+}
