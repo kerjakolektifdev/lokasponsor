@@ -22,11 +22,16 @@ const schema = z.object({
   SCALEV_API_KEY: optionalString(),
   SCALEV_CHECKOUT_URL_PRO: optionalString(z.string().url()),
   SCALEV_CHECKOUT_URL_BUSINESS: optionalString(z.string().url()),
+  FINTAR_SECRET_KEY: optionalString(),
+  FINTAR_WEBHOOK_SECRET: optionalString(),
+  FINTAR_TEST_AMOUNT: optionalString(
+    z
+      .string()
+      .regex(/^[1-9]\d*$/)
+      .refine((value) => Number.isSafeInteger(Number(value)) && Number(value) >= 10_000),
+  ),
   MIDTRANS_SERVER_KEY: optionalString(),
   MIDTRANS_ENVIRONMENT: optionalString(z.enum(['sandbox', 'production'])),
-  MIDTRANS_SANDBOX_TEST_AMOUNT: optionalString(
-    z.string().regex(/^[1-9]\d*$/).refine((value) => Number.isSafeInteger(Number(value))),
-  ),
   UPSTASH_REDIS_REST_URL: optionalString(z.string().url()),
   UPSTASH_REDIS_REST_TOKEN: optionalString(),
   RESEND_API_KEY: optionalString(),
@@ -55,7 +60,15 @@ const production = process.argv.includes('--production');
 const env = parsed.data;
 const errors: string[] = [];
 const warnings: string[] = [];
+const fintarTestKey = env.FINTAR_SECRET_KEY?.startsWith('ft_test_') ?? false;
+const fintarLiveKey = env.FINTAR_SECRET_KEY?.startsWith('ft_live_') ?? false;
 
+if (env.FINTAR_SECRET_KEY && !fintarTestKey && !fintarLiveKey) {
+  errors.push('FINTAR_SECRET_KEY must start with ft_test_ or ft_live_.');
+}
+if (fintarLiveKey && env.FINTAR_TEST_AMOUNT) {
+  errors.push('FINTAR_TEST_AMOUNT must not be set when using a Fintar live key.');
+}
 if (!production && env.NEXT_PUBLIC_SUPABASE_URL && !env.IP_HASH_SALT) {
   errors.push('IP_HASH_SALT is required when Supabase is configured.');
 }
@@ -74,25 +87,17 @@ if (env.SUPABASE_SECRET_KEY && getSupabaseKeyRole(env.SUPABASE_SECRET_KEY) !== '
 
 if (production) {
   const deployedVercelEnvironment = ['production', 'preview'].includes(process.env.VERCEL_ENV ?? '');
-  if (deployedVercelEnvironment && env.MIDTRANS_ENVIRONMENT !== 'production') {
+  if (deployedVercelEnvironment && fintarTestKey) {
     warnings.push(
-      'Midtrans is not configured for Production: paid checkout and payment notifications are disabled by the runtime environment guard.',
+      'Fintar test key is disabled in Preview and Production; use an ft_live_ key to enable deployed payments.',
     );
   }
-  if (
-    deployedVercelEnvironment &&
-    env.MIDTRANS_SANDBOX_TEST_AMOUNT &&
-    env.MIDTRANS_ENVIRONMENT === 'production'
-  ) {
-    errors.push('MIDTRANS_SANDBOX_TEST_AMOUNT must not be set when Midtrans Production mode is enabled.');
+  if (deployedVercelEnvironment && env.FINTAR_TEST_AMOUNT) {
+    errors.push('FINTAR_TEST_AMOUNT is for local test-key checkouts only and must not be set in deployments.');
   }
-  if (
-    deployedVercelEnvironment &&
-    env.MIDTRANS_SANDBOX_TEST_AMOUNT &&
-    env.MIDTRANS_ENVIRONMENT !== 'production'
-  ) {
+  if (env.FINTAR_SECRET_KEY && !env.FINTAR_WEBHOOK_SECRET) {
     warnings.push(
-      'MIDTRANS_SANDBOX_TEST_AMOUNT is ignored while the runtime environment guard disables non-production payments.',
+      'FINTAR_WEBHOOK_SECRET missing: Fintar payments cannot activate subscriptions until it is configured.',
     );
   }
   if (env.NEXT_PUBLIC_APP_URL && !env.NEXT_PUBLIC_APP_URL.startsWith('https://')) {
@@ -117,10 +122,10 @@ if (production) {
     }
   }
   if (!env.SCALEV_WEBHOOK_SECRET || !env.SCALEV_API_KEY) {
-    warnings.push('Scalev credentials missing: checkout and payment processing must remain disabled.');
+    warnings.push('Scalev credentials missing: the Scalev integration remains unavailable.');
   }
-  if (!env.MIDTRANS_SERVER_KEY) {
-    warnings.push('Midtrans server key missing: Midtrans checkout and payment processing must remain disabled.');
+  if (!env.FINTAR_SECRET_KEY) {
+    warnings.push('Fintar secret key missing: Fintar checkout and payment processing must remain disabled.');
   }
   if (!env.RESEND_API_KEY) {
     warnings.push('Resend credentials missing: transactional email must remain disabled.');
