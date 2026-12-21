@@ -4,6 +4,7 @@ import { getFintarEnvironment } from "@/features/billing/services/fintar-environ
 import {
   getFintarInvoiceNumber,
   getFintarOrderId,
+  isFintarPaymentEvent,
 } from "@/features/billing/services/fintar-utils";
 
 type Json = Record<string, unknown>;
@@ -37,12 +38,22 @@ export async function processFintarEvent(eventId: string) {
 
   const payload = object(event.payload);
   const data = object(payload.data);
-  const orderId = getFintarOrderId(payload);
   const eventType =
     typeof payload.type === "string" ? payload.type : event.event_type;
+  if (!eventType) throw new Error("FINTAR_EVENT_INVALID");
+  if (!isFintarPaymentEvent(eventType)) {
+    const { error } = await admin
+      .from("webhook_events")
+      .update({ status: "ignored", processed_at: new Date().toISOString() })
+      .eq("id", event.id);
+    if (error) throw new Error("FINTAR_EVENT_UPDATE_FAILED");
+    return;
+  }
+
+  const orderId = getFintarOrderId(payload);
   const currency =
     typeof data.currency === "string" ? data.currency.toUpperCase() : undefined;
-  if (!orderId || !eventType) throw new Error("FINTAR_EVENT_INVALID");
+  if (!orderId) throw new Error("FINTAR_EVENT_INVALID");
   if (currency && currency !== "IDR")
     throw new Error("FINTAR_CURRENCY_UNSUPPORTED");
 

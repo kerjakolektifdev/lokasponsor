@@ -5,6 +5,7 @@ import {
   getFintarGrossAmount,
   getFintarOrderId,
   isFintarCheckoutUrl,
+  isFintarPaymentEvent,
   verifyFintarSignature,
 } from "../../src/features/billing/services/fintar-utils";
 
@@ -58,5 +59,13 @@ describe("Fintar helpers", () => {
       isFintarCheckoutUrl("https://app.fintar.id.evil.test/p/token"),
     ).toBe(false);
     expect(isFintarCheckoutUrl("http://app.fintar.id/p/token")).toBe(false);
+  });
+
+  it("only processes payment state events", () => {
+    expect(isFintarPaymentEvent("payment.paid")).toBe(true);
+    expect(isFintarPaymentEvent("payment.expired")).toBe(true);
+    expect(isFintarPaymentEvent("payment.failed")).toBe(true);
+    expect(isFintarPaymentEvent("payment.updated")).toBe(false);
+    expect(isFintarPaymentEvent("test.ping")).toBe(false);
   });
 });

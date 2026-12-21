@@ -68,9 +68,19 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
 
-  const eventId = getFintarEventId(payload);
   const eventType = typeof payload.type === "string" ? payload.type : undefined;
-  if (!eventId || !eventType) {
+  if (!eventType) {
+    return NextResponse.json(
+      { error: { code: "INVALID_EVENT" } },
+      { status: 400 },
+    );
+  }
+  if (eventType === "test.ping") {
+    return NextResponse.json({ data: { received: true } });
+  }
+
+  const eventId = getFintarEventId(payload);
+  if (!eventId) {
     return NextResponse.json(
       { error: { code: "INVALID_EVENT" } },
       { status: 400 },

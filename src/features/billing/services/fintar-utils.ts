@@ -69,6 +69,14 @@ export function getFintarEventId(
   return typeof event.id === "string" && event.id.trim() ? event.id : undefined;
 }
 
+export function isFintarPaymentEvent(eventType: string): boolean {
+  return [
+    "payment.paid",
+    "payment.expired",
+    "payment.failed",
+  ].includes(eventType);
+}
+
 export function isFintarCheckoutUrl(value: string): boolean {
   try {
     const url = new URL(value);
