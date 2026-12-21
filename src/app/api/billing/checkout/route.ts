@@ -118,9 +118,11 @@ export async function POST(request: NextRequest) {
       organization_id: ctx.organizationId,
       provider: "fintar",
       fintar_external_id: orderId,
+      scalev_order_id: orderId,
       plan_code: parsed.data.planCode,
       amount: planPrice,
       tax_amount: taxAmount,
+      currency: "IDR",
       status: "pending",
       raw_payload: { provider: "fintar", environment },
     })
